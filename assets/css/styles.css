@@ -584,3 +584,6 @@ html[dir="ltr"] .site-footer nav a:hover{transform:translateX(3px)}
 @media(max-width:767px){.bottom-nav a>span:last-child{font-size:.64rem}}
 .role-choice{white-space:normal}
 .role-choice>span{min-width:0}
+.role-choice{width:100%;min-width:0}
+.role-choice>span:last-child{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.role-choice small{white-space:normal;overflow-wrap:anywhere}
