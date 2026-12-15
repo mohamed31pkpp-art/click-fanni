@@ -11,6 +11,7 @@
   var starting = null;
 
   function hubUrl() {
+    if (window.APP_CONFIG && window.APP_CONFIG.DEMO_MODE) return '';
     return String((window.APP_CONFIG && window.APP_CONFIG.SIGNALR_HUB_URL) || '').trim();
   }
   function isConfigured() { return Boolean(hubUrl()); }

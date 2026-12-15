@@ -1,14 +1,16 @@
 /* Generic controllers: forms, tabs, filtering, actions and rating.
    Data access goes through Api; dynamic DOM goes through Dom/UI.
-   No local business data is created here. */
+   Demo business data lives only in demo-data.js; this file only
+   renders the demo indicator, quick-login and reset controls. */
 (function () {
   'use strict';
   var el = window.Dom.el;
   var t = function (source) { return window.I18n.t(source); };
 
-  // Keep only language + the real session returned after sign-in.
+  // Keep language, the session, and (only while enabled) the demo DB.
   try {
     var allowedKeys = [window.APP_CONFIG.LANGUAGE_KEY, window.APP_CONFIG.TOKEN_KEY, window.APP_CONFIG.USER_KEY];
+    if (window.APP_CONFIG.DEMO_MODE && window.APP_CONFIG.DEMO_DB_KEY) allowedKeys.push(window.APP_CONFIG.DEMO_DB_KEY);
     Object.keys(window.localStorage).forEach(function (key) {
       if (key.indexOf('clickFanni') === 0 && allowedKeys.indexOf(key) === -1) {
         window.localStorage.removeItem(key);
@@ -142,6 +144,88 @@
       parent.appendChild(state);
     }
   }
+  function demoEnabled() {
+    return Boolean(window.APP_CONFIG.DEMO_MODE && window.DemoData && window.DemoData.isEnabled());
+  }
+  function demoResetButton(className) {
+    return el('button', {
+      className: className || 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      attrs: {type: 'button'}, dataset: {action: 'demo-reset'}
+    }, [window.Dom.icon('ri-refresh-line', 'text-slate-500'), document.createTextNode(t('إعادة ضبط بيانات العرض'))]);
+  }
+  function renderDemoControls() {
+    document.querySelectorAll('[data-demo-control]').forEach(function (node) { node.remove(); });
+    if (!demoEnabled()) return;
+
+    var indicator = el('div', {
+      className: 'demo-indicator no-print',
+      attrs: {role: 'status', 'aria-label': t('وضع العرض التجريبي')},
+      dataset: {demoControl: 'indicator'}
+    }, [window.Dom.icon('ri-flask-line', 'text-amber-700'), document.createTextNode(t('وضع العرض التجريبي'))]);
+    document.body.appendChild(indicator);
+
+    var loginForm = document.getElementById('login-form');
+    if (loginForm && window.DemoData.accounts) {
+      var accounts = window.DemoData.accounts;
+      function accountCard(kind, title, account) {
+        return el('div', {className: 'rounded-2xl border border-amber-200 bg-white p-4 min-w-0'}, [
+          el('b', {className: 'block text-slate-900', text: t(title)}),
+          el('p', {className: 'hint mt-2 break-all', attrs: {dir: 'ltr'}, text: account.email}),
+          el('p', {className: 'hint break-all', attrs: {dir: 'ltr'}, text: account.password}),
+          el('button', {
+            className: 'btn btn-primary w-full mt-4 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+            attrs: {type: 'button'}, dataset: {action: 'demo-login', demoAccount: kind}
+          }, [window.Dom.icon('ri-login-circle-line', 'text-white'),
+            document.createTextNode(t(kind === 'customer' ? 'دخول سريع كعميل' : 'دخول سريع كفني'))])
+        ]);
+      }
+      var panel = el('section', {
+        className: 'card p-5 sm:p-6 max-w-xl mx-auto mt-6 !border-amber-200 bg-amber-50',
+        attrs: {'aria-label': t('حسابات العرض التجريبي')},
+        dataset: {demoControl: 'login-panel'}
+      }, [
+        el('div', {className: 'flex items-start gap-3'}, [
+          el('span', {className: 'icon-box shrink-0'}, [window.Dom.icon('ri-flask-line', 'text-amber-700')]),
+          el('div', {}, [
+            el('h2', {className: 'font-bold text-xl text-slate-900', text: t('حسابات العرض التجريبي')}),
+            el('p', {className: 'muted mt-1', text: t('استخدم أحد الحسابين لتجربة المنصة، أو أنشئ حسابًا جديدًا وسيتم حفظه محليًا أثناء العرض.')})
+          ])
+        ]),
+        el('div', {className: 'grid sm:grid-cols-2 gap-4 mt-5'}, [
+          accountCard('customer', 'حساب العميل', accounts.customer),
+          accountCard('technician', 'حساب الفني', accounts.technician)
+        ]),
+        el('div', {className: 'flex flex-wrap items-center justify-between gap-3 mt-5'}, [
+          el('p', {className: 'hint', text: t('البيانات التجريبية محفوظة في هذا المتصفح فقط.')}),
+          demoResetButton()
+        ])
+      ]);
+      loginForm.insertAdjacentElement('afterend', panel);
+    }
+
+    var settingsForm = document.getElementById('settings-form');
+    if (settingsForm) {
+      var resetCard = el('section', {
+        className: 'card p-5 sm:p-6 max-w-3xl mx-auto mt-6 !border-amber-200 bg-amber-50',
+        attrs: {'aria-label': t('بيانات العرض التجريبي')},
+        dataset: {demoControl: 'settings-reset'}
+      }, [
+        el('h2', {className: 'font-bold text-xl text-slate-900', text: t('بيانات العرض التجريبي')}),
+        el('p', {className: 'muted mt-2', text: t('أعد البيانات التجريبية إلى حالتها الأولى قبل العرض. لن يتم حذف اختيار اللغة.')}),
+        el('div', {className: 'mt-4'}, [demoResetButton()])
+      ]);
+      settingsForm.insertAdjacentElement('afterend', resetCard);
+    }
+
+    var technicianForm = document.getElementById('register-technician-form');
+    if (technicianForm) {
+      var note = technicianForm.querySelector('.bg-amber-50');
+      if (note) {
+        note.textContent = t('في وضع العرض التجريبي سيتم تفعيل حساب الفني مباشرة لتجربة المنصة، وستحفظ صورة البطاقة كاسم ملف فقط محليًا.');
+      }
+    }
+  }
+
   function resultId(result) {
     if (!result || typeof result !== 'object') return '';
     return result.id || result.orderId || result.requestId ||
@@ -254,6 +338,32 @@
     var actionNode = event.target.closest('[data-action]');
     if (!actionNode) return;
     var action = actionNode.dataset.action;
+    if (action === 'demo-login' && demoEnabled()) {
+      var demoAccount = window.DemoData.accounts[actionNode.dataset.demoAccount];
+      var demoForm = document.getElementById('login-form');
+      if (demoAccount && demoForm) {
+        demoForm.elements.email.value = demoAccount.email;
+        demoForm.elements.password.value = demoAccount.password;
+        if (demoForm.requestSubmit) demoForm.requestSubmit();
+        else demoForm.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+      }
+      return;
+    }
+    if (action === 'demo-reset' && demoEnabled()) {
+      window.UI.openModal({
+        title: 'إعادة ضبط بيانات العرض',
+        body: 'سيتم حذف الحسابات والطلبات والتعديلات التجريبية الحالية وإرجاع بيانات العرض الأولى. لن يتم حذف اختيار اللغة.',
+        confirmText: 'إعادة الضبط',
+        danger: true,
+        onConfirm: function () {
+          window.DemoData.reset();
+          window.Auth.clearSession();
+          window.UI.toast('تمت إعادة ضبط بيانات العرض التجريبي');
+          setTimeout(function () { location.href = 'login.html'; }, 500);
+        }
+      });
+      return;
+    }
     if (action === 'logout') {
       window.UI.openModal({
         title: 'تسجيل الخروج',
@@ -371,13 +481,14 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
-    var input = wrap.parentElement.querySelector('input[name="rating"]');
+    var input = (wrap.closest('form') || wrap.parentElement).querySelector('input[name="rating"]');
     if (input) input.value = value;
     var label = document.getElementById('rating-label');
     if (label) label.textContent = t(['', 'ضعيف', 'تقييم مقبول', 'جيد', 'جيد جدًا', 'ممتاز جدًا!'][value]);
   });
 
   document.addEventListener('DOMContentLoaded', function () {
+    renderDemoControls();
     /* Search/filter fields never offer browser-history suggestions. */
     document.querySelectorAll('input[type="search"], [data-search-target], [data-location-search], #client-query').forEach(function (input) {
       input.setAttribute('autocomplete', 'off');
@@ -406,6 +517,7 @@
     });
   });
   document.addEventListener('languagechange', function () {
+    renderDemoControls();
     document.querySelectorAll('[data-language-select]').forEach(function (select) {
       select.value = window.I18n.getLanguage();
     });

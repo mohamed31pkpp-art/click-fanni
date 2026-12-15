@@ -159,3 +159,9 @@ img,video{max-width:100%;height:auto}
   .order-timeline__label{font-size:.75rem}
   [data-download-actions] .btn{white-space:normal;line-height:1.5}
 }
+
+/* Temporary demo-mode indicator: visible, small and above mobile bottom nav. */
+.demo-indicator{position:fixed;width:max-content;z-index:45;inset-inline-start:1rem;bottom:1rem;display:inline-flex;align-items:center;gap:.5rem;max-width:calc(100vw - 2rem);padding:.5rem .875rem;border:1px solid #fcd34d;border-radius:999px;background:#fffbeb;color:#92400e;font-size:.875rem;font-weight:800;box-shadow:0 10px 24px rgb(15 23 42/.14);pointer-events:none}
+.demo-indicator i{font-size:1rem;line-height:1}
+@media(max-width:767px){.demo-indicator{bottom:5.75rem;inset-inline-start:.75rem;padding:.4375rem .75rem;font-size:.8125rem}}
+@media print{.demo-indicator{display:none!important}}

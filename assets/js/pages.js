@@ -1,5 +1,5 @@
 /* Page controllers: render API data with safe DOM nodes and full UI states.
-   Dynamic areas render API data, or clean Empty/Error states when a request fails. */
+   Demo data, when enabled, arrives through the same Api contract. */
 (function () {
   'use strict';
   var el = window.Dom.el;
@@ -102,6 +102,7 @@
       cash: 'نقدًا (كاش)', vodafone_cash: 'فودافون كاش', fawry: 'فوري',
       bank_transfer: 'تحويل بنكي', home: 'المنزل', work: 'العمل',
       customer: 'عميل', Customer: 'عميل', technician: 'فني', Technician: 'فني',
+      paid: 'مدفوع', cash_on_delivery: 'الدفع عند الوصول', pending_payment: 'بانتظار الدفع',
       new: 'قيد الانتظار', pending: 'قيد الانتظار', accepted: 'مقبول', rejected: 'مرفوض', in_progress: 'جاري التنفيذ',
       completed: 'مكتمل', cancelled: 'ملغي'
     };
@@ -406,7 +407,7 @@
     document.querySelectorAll('[data-render="nearby-orders"]').forEach(function (container) {
       loadList(container, function () {
         return window.Api.get('/service-requests?scope=nearby').then(function (result) {
-          return normalizeList(result).filter(function (order) { return !order.status || order.status === 'new'; });
+          return normalizeList(result).filter(function (order) { return !order.status || order.status === 'new' || order.status === 'pending'; });
         });
       }, nearbyCard, 'لا توجد طلبات قريبة حاليًا.');
     });
@@ -444,7 +445,7 @@
       window.Api.get(endpoint).then(function (result) {
         window.Dom.clear(container);
         container.removeAttribute('aria-busy');
-        if (!result || (typeof result === 'object' && !Object.keys(result).length)) {
+        if (!result || (typeof result === 'object' && !Array.isArray(result) && !Object.keys(result).length)) {
           window.Dom.empty(container, 'لا توجد بيانات لعرضها.', actions);
           return;
         }
@@ -457,34 +458,46 @@
   }
   function orderActions(order, technicianView) {
     var id = encodeURIComponent(order.id || query('id'));
+    var status = String(order.status || '').toLowerCase();
     var actions = [];
+    function statusButton(label, nextStatus, statusAr, redirect, primary) {
+      return el('button', {
+        className: 'btn ' + (primary ? 'btn-primary' : 'btn-outline !text-red-600 !border-red-200') +
+          ' transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        attrs: {type: 'button'},
+        dataset: {action: 'order-status', id: order.id || query('id'), status: nextStatus, statusAr: statusAr, redirect: redirect || ''},
+        text: t(label)
+      });
+    }
     if (technicianView) {
-      actions.push(el('button', {
-        className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {type: 'button'},
-        dataset: {action: 'order-status', id: order.id || query('id'), status: 'accepted', statusAr: 'مقبول', redirect: 'task-execution.html'},
-        text: t('قبول الطلب')
-      }));
-      actions.push(el('button', {
-        className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {type: 'button'},
-        dataset: {action: 'order-status', id: order.id || query('id'), status: 'rejected', statusAr: 'مرفوض', redirect: 'nearby-orders.html'},
-        text: t('رفض الطلب')
-      }));
-      actions.push(linkButton('chat.html?id=' + id, 'مراسلة العميل', false));
+      if (status === 'pending' || status === 'new') {
+        actions.push(statusButton('قبول الطلب', 'accepted', 'مقبول', 'task-execution.html', true));
+        actions.push(statusButton('رفض الطلب', 'rejected', 'مرفوض', 'nearby-orders.html', false));
+      } else if (status === 'accepted') {
+        actions.push(statusButton('بدء التنفيذ', 'in_progress', 'جاري التنفيذ', 'task-execution.html', true));
+        actions.push(linkButton('task-execution.html?id=' + id, 'تنفيذ المهمة', false));
+      } else if (status === 'in_progress') {
+        actions.push(linkButton('task-execution.html?id=' + id, 'تنفيذ المهمة', true));
+      } else if (status === 'completed') {
+        actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', true));
+      }
+      if (status !== 'rejected' && status !== 'cancelled') {
+        actions.push(linkButton('chat.html?id=' + id, 'مراسلة العميل', false));
+      }
     } else {
       actions.push(linkButton('tracking.html?id=' + id, 'متابعة حالة الطلب', true));
-      actions.push(linkButton('chat.html?id=' + id, 'دردشة', false));
-      actions.push(linkButton('payment.html?id=' + id, 'الدفع', false));
-      actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', false));
-      actions.push(linkButton('rating.html?id=' + id, 'تقييم', false));
+      if (status !== 'rejected' && status !== 'cancelled') {
+        actions.push(linkButton('chat.html?id=' + id, 'دردشة', false));
+        actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', false));
+      }
+      if (['pending', 'new', 'accepted', 'in_progress'].indexOf(status) !== -1) {
+        actions.push(linkButton('payment.html?id=' + id, 'الدفع', false));
+        actions.push(statusButton('إلغاء الطلب', 'cancelled', 'ملغي', '', false));
+      }
+      if (status === 'completed' && !order.reviewed) {
+        actions.push(linkButton('rating.html?id=' + id, 'تقييم', false));
+      }
       actions.push(linkButton('support.html?id=' + id, 'شكوى', false));
-      actions.push(el('button', {
-        className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {type: 'button'},
-        dataset: {action: 'order-status', id: order.id || query('id'), status: 'cancelled', statusAr: 'ملغي'},
-        text: t('إلغاء الطلب')
-      }));
     }
     return el('div', {className: 'flex flex-wrap gap-2 mt-6'}, actions);
   }
@@ -513,8 +526,14 @@
           ['العنوان التفصيلي', pick(order, ['address', 'detailedAddress'])],
           ['الموعد', formatDateTime(order)],
           ['طريقة الدفع', order.paymentMethod ? canonicalLabel(order.paymentMethod) : ''],
+          ['حالة الدفع', order.paymentStatus ? canonicalLabel(order.paymentStatus === 'pending' ? 'pending_payment' : order.paymentStatus) : ''],
+          ['صورة العطل', order.photoName],
+          ['تقرير التنفيذ', order.executionReport],
           ['الإجمالي', moneyIfPresent(total)]
         ])]),
+        order.photoThumb && /^data:image\//.test(order.photoThumb)
+          ? el('img', {className: 'mt-6 w-full max-w-sm aspect-[4/3] object-cover rounded-2xl border border-slate-200', attrs: {src: order.photoThumb, alt: t('معاينة صورة العطل')}})
+          : null,
         orderActions(order, technicianView)
       ]));
     }, [{href: technicianView ? 'nearby-orders.html' : 'client-orders.html', label: technicianView ? 'الطلبات القريبة' : 'طلباتي'}]);
@@ -657,12 +676,28 @@
             ['منطقة الخدمة', locationLabel(order)],
             ['العنوان التفصيلي', pick(order, ['address', 'detailedAddress'])],
             ['طريقة الدفع', (invoice.paymentMethod || order.paymentMethod) ? canonicalLabel(invoice.paymentMethod || order.paymentMethod) : ''],
+            ['حالة الدفع', (invoice.paymentStatus || order.paymentStatus) ? canonicalLabel((invoice.paymentStatus || order.paymentStatus) === 'pending' ? 'pending_payment' : (invoice.paymentStatus || order.paymentStatus)) : ''],
             ['تكلفة الخدمة', moneyIfPresent(pick(invoice, ['servicePrice', 'serviceCost']))],
             ['رسوم الانتقال', moneyIfPresent(invoice.travelFee)],
+            ['قطع غيار / مصاريف إضافية', moneyIfPresent(invoice.extraCost)],
             ['المبلغ الإجمالي', moneyIfPresent(pick(invoice, ['total', 'amount']))]
           ])])
         ]));
-        setFormEnabled('invoice-form', true);
+        var isTechnician = window.Auth && window.Auth.role() === 'technician';
+        setFormEnabled('invoice-form', !isTechnician && order.status === 'completed' && !order.confirmed);
+        var invoiceButton = document.querySelector('#invoice-form [type="submit"]');
+        if (invoiceButton && isTechnician) invoiceButton.textContent = t('الفاتورة للعرض فقط');
+        else if (invoiceButton && order.confirmed) invoiceButton.textContent = t('تم تأكيد إتمام الطلب');
+        if (isTechnician) {
+          document.querySelectorAll('[data-query-link="payment.html"]').forEach(function (link) {
+            link.href = 'technician-earnings.html';
+            link.textContent = t('الأرباح');
+          });
+          document.querySelectorAll('[data-query-link="support.html"]').forEach(function (link) {
+            link.href = 'contact.html';
+            link.textContent = t('طلب مساعدة');
+          });
+        }
       }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
@@ -680,6 +715,7 @@
           el('div', {className: 'mt-5'}, [detailRows([
             ['تكلفة الخدمة', moneyIfPresent(pick(order, ['servicePrice', 'serviceCost', 'price']))],
             ['رسوم الانتقال', moneyIfPresent(order.travelFee)],
+            ['حالة الدفع', order.paymentStatus ? canonicalLabel(order.paymentStatus === 'pending' ? 'pending_payment' : order.paymentStatus) : ''],
             ['المبلغ الإجمالي', moneyIfPresent(pick(order, ['total', 'amount']))]
           ])]),
           !hasValue(pick(order, ['total', 'amount']))
@@ -764,9 +800,12 @@
         container.appendChild(el('article', {className: 'card p-5 sm:p-6 text-center'}, [
           el('span', {className: 'icon-box mx-auto'}, [icon('ri-user-settings-line', 'text-brand-600')]),
           el('h2', {className: 'font-bold text-xl text-slate-900 mt-4', text: order.technician || order.technicianName || ''}),
-          el('p', {className: 'muted mt-1', text: [order.service || '', t('رقم الطلب') + ' #' + (order.id || id)].filter(Boolean).join(' · ')})
+          el('p', {className: 'muted mt-1', text: [order.service || '', t('رقم الطلب') + ' #' + (order.id || id)].filter(Boolean).join(' · ')}),
+          order.status !== 'completed'
+            ? el('p', {className: 'hint mt-3', text: t('يمكن تقييم الفني بعد اكتمال الطلب.')})
+            : (order.reviewed ? el('p', {className: 'hint mt-3', text: t('تم إرسال تقييم لهذا الطلب بالفعل.')}) : null)
         ]));
-        setFormEnabled('rating-form', true);
+        setFormEnabled('rating-form', order.status === 'completed' && !order.reviewed);
       }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
@@ -802,7 +841,7 @@
               text: t('تحديث: قيد التنفيذ')
             }),
             linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة مع العميل', false),
-            linkButton('support.html?id=' + encodeURIComponent(id), 'طلب دعم', false)
+            linkButton('contact.html', 'طلب دعم', false)
           ])
         ]));
         var checklist = document.getElementById('task-checklist');
@@ -828,24 +867,59 @@
       var orderId = query('id') || query('orderId');
       var technicianId = query('technicianId');
       setFormEnabled('chat-form', false);
-      if (!orderId && !technicianId) {
-        missingId(container, 'اختر طلبًا من طلباتك لفتح المحادثة.', [{href: 'client-orders.html', label: 'طلباتي', primary: true}]);
-        return;
-      }
-      var endpoint = endpointWithParams('/messages', {orderId: orderId, technicianId: technicianId});
-      loadDetail(container, endpoint, function (result) {
+      function renderMessages(result, contextOrderId, contextTechnicianId) {
         var messages = normalizeList(result);
+        var form = document.getElementById('chat-form');
+        if (form) {
+          form.dataset.orderId = contextOrderId || '';
+          form.dataset.technicianId = contextTechnicianId || '';
+        }
         var box = el('div', {className: 'space-y-3', attrs: {id: 'chat-messages', 'aria-live': 'polite'}});
+        if (contextOrderId) {
+          box.appendChild(el('p', {className: 'hint text-center pb-2', text: t('محادثة مرتبطة بالطلب') + ' #' + contextOrderId}));
+        }
         if (!messages.length) {
           box.appendChild(el('p', {className: 'muted text-center py-8', text: t('لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.')}));
         }
         messages.forEach(function (message) {
-          var mine = message.mine === true || String(message.senderRole || '').toLowerCase() === 'customer' && document.body.dataset.page === 'chat.html' && message.fromCurrentUser === true;
-          box.appendChild(el('div', {className: 'chat-bubble ' + (mine || message.fromCurrentUser ? 'chat-me' : 'chat-other'), text: message.body || message.text || ''}));
+          var mine = message.mine === true || message.fromCurrentUser === true;
+          box.appendChild(el('div', {
+            className: 'chat-bubble ' + (mine ? 'chat-me' : 'chat-other'),
+            dataset: {messageId: message.id || ''},
+            text: message.body || message.text || ''
+          }));
         });
         container.appendChild(box);
+        box.scrollTop = box.scrollHeight;
         setFormEnabled('chat-form', true);
-      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
+      }
+      function loadMessages(contextOrderId, contextTechnicianId) {
+        var endpoint = endpointWithParams('/messages', {orderId: contextOrderId, technicianId: contextTechnicianId});
+        loadDetail(container, endpoint, function (result) {
+          renderMessages(result, contextOrderId, contextTechnicianId);
+        }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
+      }
+      if (orderId || technicianId) {
+        loadMessages(orderId, technicianId);
+        return;
+      }
+      window.Dom.loading(container, 2);
+      window.Api.get('/service-requests').then(function (result) {
+        var orders = normalizeList(result).filter(function (order) {
+          return ['accepted', 'in_progress', 'pending', 'completed'].indexOf(String(order.status || '').toLowerCase()) !== -1;
+        });
+        window.Dom.clear(container);
+        container.removeAttribute('aria-busy');
+        if (!orders.length) {
+          missingId(container, 'اختر طلبًا من طلباتك لفتح المحادثة.',
+            [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html',
+              label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي', primary: true}]);
+          return;
+        }
+        loadMessages(orders[0].id, '');
+      }).catch(function (error) {
+        window.Dom.error(container, error.message, function () { renderDynamic(); });
+      });
     });
   }
 
@@ -948,6 +1022,13 @@
     if (serviceId) serviceId.value = query('serviceId');
     var locationSelect = form.querySelector('[name="locationId"]');
     if (locationSelect && query('location')) locationSelect.value = query('location');
+    if (window.Api && window.Api.isConfigured()) {
+      window.Api.get('/users/me').then(function (user) {
+        var address = form.querySelector('[name="address"]');
+        if (locationSelect && !locationSelect.value && user && user.locationId) locationSelect.value = user.locationId;
+        if (address && !address.value && user && user.address) address.value = user.address;
+      }).catch(function () { /* booking remains usable without profile defaults */ });
+    }
     function showStep() {
       form.querySelectorAll('[data-booking-step]').forEach(function (panel) {
         var active = Number(panel.dataset.bookingStep) === bookingState.step;
@@ -1066,6 +1147,16 @@
   }
   function initStaticControllers() {
     var sessionUser = window.Auth ? window.Auth.currentUser() : null;
+    if (document.body.dataset.page === 'profile.html' && window.Auth && window.Auth.role() === 'technician') {
+      document.querySelectorAll('a[href="client-orders.html"]').forEach(function (link) {
+        link.href = 'orders-history.html';
+        link.textContent = t('تاريخ الطلبات');
+      });
+      document.querySelectorAll('a[href="support.html"]').forEach(function (link) {
+        link.href = 'technician-settings.html';
+        link.textContent = t('ملف وإعدادات الفني');
+      });
+    }
     var clientGreeting = document.getElementById('client-greeting');
     if (clientGreeting && sessionUser && (sessionUser.name || sessionUser.fullName)) {
       clientGreeting.textContent = t('أهلًا') + '، ' + (sessionUser.name || sessionUser.fullName);
@@ -1088,10 +1179,10 @@
         event.preventDefault();
         var params = new URLSearchParams();
         var text = (document.getElementById('client-query') || document.getElementById('hero-query')).value.trim();
-        var location = (document.getElementById('client-location') || document.getElementById('hero-location')).value;
+        var selectedLocation = (document.getElementById('client-location') || document.getElementById('hero-location')).value;
         if (text) params.set('q', text);
-        if (location) params.set('location', location);
-        location.href = 'services.html' + (params.toString() ? '?' + params.toString() : '');
+        if (selectedLocation) params.set('location', selectedLocation);
+        window.location.href = 'services.html' + (params.toString() ? '?' + params.toString() : '');
       });
     }
     var locationForm = document.getElementById('location-form');
@@ -1130,19 +1221,46 @@
         var button = chat.querySelector('[type="submit"]');
         chat.dataset.sending = 'true';
         window.Dom.setBusy(button, true, 'جاري الإرسال...');
+        var contextOrderId = chat.dataset.orderId || query('id') || query('orderId') || '';
+        var contextTechnicianId = chat.dataset.technicianId || query('technicianId') || '';
         window.Api.post('/messages', {
-          orderId: query('id') || query('orderId') || undefined,
-          technicianId: query('technicianId') || undefined,
+          orderId: contextOrderId || undefined,
+          technicianId: contextTechnicianId || undefined,
           body: message
         }).then(function (result) {
           var box = document.getElementById('chat-messages');
           if (box) {
-            var empty = box.querySelector('p');
-            if (empty && box.childNodes.length === 1) empty.remove();
-            box.appendChild(el('div', {className: 'chat-bubble chat-me', text: (result && (result.body || result.text)) || message}));
+            var empty = Array.prototype.slice.call(box.querySelectorAll('p')).find(function (node) {
+              return node.textContent === t('لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.');
+            });
+            if (empty) empty.remove();
+            box.appendChild(el('div', {
+              className: 'chat-bubble chat-me',
+              dataset: {messageId: (result && result.id) || ''},
+              text: (result && (result.body || result.text)) || message
+            }));
             box.scrollTop = box.scrollHeight;
           }
           input.value = '';
+          document.dispatchEvent(new CustomEvent('notifications-count-refresh'));
+          setTimeout(function () {
+            var endpoint = endpointWithParams('/messages', {orderId: contextOrderId, technicianId: contextTechnicianId});
+            window.Api.get(endpoint).then(function (messagesResult) {
+              var currentBox = document.getElementById('chat-messages');
+              if (!currentBox) return;
+              normalizeList(messagesResult).forEach(function (item) {
+                if (item.id && currentBox.querySelector('[data-message-id="' + item.id + '"]')) return;
+                var mine = item.mine === true || item.fromCurrentUser === true;
+                currentBox.appendChild(el('div', {
+                  className: 'chat-bubble ' + (mine ? 'chat-me' : 'chat-other'),
+                  dataset: {messageId: item.id || ''},
+                  text: item.body || item.text || ''
+                }));
+              });
+              currentBox.scrollTop = currentBox.scrollHeight;
+              document.dispatchEvent(new CustomEvent('notifications-count-refresh'));
+            }).catch(function () { /* the sent message is already visible */ });
+          }, 1250);
         }).catch(function (error) {
           window.UI.toast(error.message || 'حدث خطأ', true);
         }).finally(function () {
@@ -1154,6 +1272,13 @@
     }
   }
 
+  document.addEventListener('api-form-success', function (event) {
+    var endpoint = event.detail && event.detail.form ? event.detail.form.dataset.endpoint : '';
+    if (endpoint === '/complaints' || endpoint === '/withdrawals') {
+      renderDynamic();
+      document.dispatchEvent(new CustomEvent('notifications-count-refresh'));
+    }
+  });
   document.addEventListener('DOMContentLoaded', function () {
     renderDynamic();
     initStaticControllers();

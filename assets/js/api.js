@@ -1,16 +1,28 @@
 /* ============================================================
    API layer only. This module never reads or writes the DOM.
-   Every request goes to APP_CONFIG.API_BASE_URL through fetch.
-   There is no local fallback data: when a request fails, callers
-   receive a generic error and render Empty/Error states.
+   When DEMO_MODE is true, requests are delegated to the isolated
+   DemoData adapter. When it is false, every request uses real
+   fetch to APP_CONFIG.API_BASE_URL with no demo fallback.
    ============================================================ */
 (function () {
   'use strict';
   var cfg = window.APP_CONFIG;
   var NOT_CONNECTED = 'تعذر تحميل البيانات حاليًا. حاول مرة أخرى لاحقًا.';
 
+  function isDemoMode() {
+    return Boolean(cfg.DEMO_MODE && window.DemoData && window.DemoData.isEnabled());
+  }
   function isConfigured() {
-    return Boolean(cfg.API_BASE_URL && String(cfg.API_BASE_URL).trim());
+    return isDemoMode() || Boolean(cfg.API_BASE_URL && String(cfg.API_BASE_URL).trim());
+  }
+  function handleUnauthorized(path) {
+    if (!window.Auth || path.indexOf('/auth/login') === 0 || path.indexOf('/auth/register') === 0) return;
+    var page = window.location.pathname.split('/').pop() || 'index.html';
+    var wasAuthenticated = Boolean(window.Auth.currentUser());
+    window.Auth.clearSession();
+    if (wasAuthenticated && window.Auth.accessFor(page) !== 'public') {
+      window.location.replace(window.Auth.loginUrl(page + window.location.search));
+    }
   }
   function notConnectedError() {
     var error = new Error(NOT_CONNECTED);
@@ -35,6 +47,13 @@
 
   function request(path, options) {
     options = options || {};
+    if (cfg.DEMO_MODE) {
+      if (!window.DemoData || !window.DemoData.isEnabled()) return Promise.reject(notConnectedError());
+      return window.DemoData.request(path, options).catch(function (error) {
+        if (error && error.status === 401) handleUnauthorized(path);
+        throw error;
+      });
+    }
     if (!isConfigured()) return Promise.reject(notConnectedError());
 
     var headers = {'Accept': 'application/json'};
@@ -64,15 +83,7 @@
         var data = null;
         try { data = text ? JSON.parse(text) : null; } catch (error) { data = text || null; }
         if (!response.ok) {
-          if (response.status === 401 && window.Auth &&
-              path.indexOf('/auth/login') !== 0 && path.indexOf('/auth/register') !== 0) {
-            var page = window.location.pathname.split('/').pop() || 'index.html';
-            var wasAuthenticated = Boolean(window.Auth.currentUser());
-            window.Auth.clearSession();
-            if (wasAuthenticated && window.Auth.accessFor(page) !== 'public') {
-              window.location.replace(window.Auth.loginUrl(page + window.location.search));
-            }
-          }
+          if (response.status === 401) handleUnauthorized(path);
           var message = data && typeof data === 'object' ? (data.message || data.error) : null;
           var requestError = new Error(message || 'حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.');
           requestError.status = response.status;
@@ -92,6 +103,7 @@
   }
 
   window.Api = {
+    isDemoMode: isDemoMode,
     isConfigured: isConfigured,
     request: request,
     get: function (path) { return request(path, {method: 'GET'}); },

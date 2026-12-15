@@ -20,7 +20,7 @@
 <div id="site-header"></div>
 <main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-customer-service-2-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الشكاوى والدعم الفني</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">قدّم شكوى مرتبطة بطلبك أو تواصل مع خدمة العملاء.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
 <div class="grid lg:grid-cols-3 gap-6">
-<form class="card p-5 sm:p-6 lg:col-span-2" data-api-form data-endpoint="/complaints" data-method="POST" data-success="تم إرسال الشكوى بنجاح، وسنتابع معك.">
+<form id="support-form" class="card p-5 sm:p-6 lg:col-span-2" data-api-form data-reset data-endpoint="/complaints" data-method="POST" data-success="تم إرسال الشكوى بنجاح، وسنتابع معك.">
 <div class="space-y-6">
 <div><label class="label" for="type">اختر نوع المشكلة</label><select class="input" id="type" name="type" required><option value="">اختر...</option><option value="مشكلة في جودة الخدمة">مشكلة في جودة الخدمة</option><option value="السعر / سلوك الفني">السعر / سلوك الفني</option><option value="تأخير عن الموعد">تأخير عن الموعد</option><option value="إلغاء أو إعادة جدولة">إلغاء أو إعادة جدولة</option><option value="أخرى">أخرى</option></select></div>
 <div><label class="label" for="orderId">اختر الطلب المرتبط بالشكوى</label><select class="input" id="orderId" name="orderId" required><option value="">اختر طلبًا من طلباتك...</option></select><p class="hint mt-2">اختر الطلب المرتبط بالمشكلة من طلباتك.</p></div>
@@ -39,6 +39,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>

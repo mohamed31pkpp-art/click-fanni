@@ -33,7 +33,7 @@
 <div><label class="label" for="preferredTimeNote">ملاحظة للفني (اختياري)</label><input class="input" id="preferredTimeNote" name="preferredTimeNote" type="text" placeholder="اكتب أي ملاحظة مهمة عن العطل أو الوصول" aria-label="اكتب أي ملاحظة مهمة عن العطل أو الوصول"></div>
 </div>
 <div class="mt-6"><label class="label" for="description">وصف العطل</label><textarea class="input" id="description" name="description" rows="4" placeholder="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟" required aria-label="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟"></textarea></div>
-<div class="mt-6"><label class="label" for="photo">صورة العطل (اختياري)</label><input class="input" id="photo" name="photo" type="file" accept="image/*"></div></section>
+<div class="mt-6"><label class="label" for="photo">صورة العطل (اختياري)</label><input class="input" id="photo" name="photo" type="file" accept="image/*" data-image-preview="#photo-preview"><img id="photo-preview" class="hidden mt-3 w-full max-w-sm aspect-[4/3] object-cover rounded-2xl border border-slate-200" alt="معاينة صورة العطل"></div></section>
 <section data-booking-step="2" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">2) موقع الخدمة</h2>
 <div class="grid md:grid-cols-2 gap-6">
 
@@ -63,6 +63,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>

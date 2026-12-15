@@ -182,12 +182,12 @@
     if (user) actionItems.push(notification);
     actionItems.push(languageControl(), mobileButton);
     var actions = el('div', {className: 'header-actions ms-auto xl:ms-0 flex items-center gap-2 shrink-0'}, actionItems);
-    authControls(user, false).forEach(function (node) {
-      node.classList.add('hidden', 'md:inline-flex', 'whitespace-nowrap');
+    authControls(user, false).forEach(function (node, index) {
+      node.classList.add('hidden', user && index === 0 ? '2xl:inline-flex' : 'md:inline-flex', 'whitespace-nowrap');
       actions.appendChild(node);
     });
     return el('header', {className: 'site-header sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm'}, [
-      el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 relative flex items-center gap-2'}, [brandMark(false), desktopNav, actions, mobilePanel])
+      el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 min-h-16 py-2 relative flex items-center gap-2'}, [brandMark(false), desktopNav, actions, mobilePanel])
     ]);
   }
   function routesFor(role) {
@@ -203,7 +203,7 @@
       'booking.html': [home,['booking.html','إنشاء طلب صيانة']],
       'location.html': [home,['booking.html','إنشاء طلب صيانة'],['location.html','تحديد موقع الخدمة']],
       'payment.html': [home,['client-orders.html','طلباتي'],['payment.html','اختيار وسيلة الدفع']],
-      'invoice.html': [home,['client-orders.html','طلباتي'],['invoice.html','تفاصيل الفاتورة']],
+      'invoice.html': role === 'technician' ? [home,['nearby-orders.html','الطلبات القريبة'],['invoice.html','تفاصيل الفاتورة']] : [home,['client-orders.html','طلباتي'],['invoice.html','تفاصيل الفاتورة']],
       'tracking.html': [home,['client-orders.html','طلباتي'],['tracking.html','متابعة حالة الطلب']],
       'rating.html': [home,['client-orders.html','طلباتي'],['rating.html','تقييم الفني والخدمة']],
       'support.html': [home,['support.html','الشكاوى والدعم الفني']],
@@ -251,7 +251,7 @@
       list.appendChild(li);
     });
     return el('nav', {className: 'breadcrumb-bar bg-white border-b border-slate-200/80', attrs: {'aria-label': t('مسار التنقل')}}, [
-      el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 overflow-x-auto'}, [list])
+      el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 py-2 overflow-x-auto'}, [list])
     ]);
   }
   function footerColumn(title, links) {
@@ -297,10 +297,10 @@
             footerColumn('الدعم', [['faq.html','أسئلة شائعة'],['contact.html','اتصل بنا'],['terms.html','الشروط والأحكام'],['privacy.html','خصوصية الموقع']])
           ];
     return el('footer', {className: 'bg-slate-900 text-slate-200'}, [
-      el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6'},
+      el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6'},
         [intro].concat(columns)),
       el('div', {className: 'border-t border-white/10'}, [
-        el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-sm text-slate-400 flex flex-wrap gap-2 justify-between'}, [
+        el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 py-6 text-sm text-slate-400 flex flex-wrap gap-2 justify-between'}, [
           el('span', {text: t('© 2026 كليك فني — جميع الحقوق محفوظة')}),
           el('span', {text: t(currentRole() ? 'للمساعدة تواصل معنا من صفحة الدعم أو المحادثة المباشرة' : 'للمساعدة تواصل معنا من صفحة اتصل بنا')})
         ])
@@ -463,6 +463,14 @@
     renderChrome: renderChrome
   };
 
+  document.addEventListener('notifications-count-refresh', function () {
+    notificationCountPromise = null;
+    updateNotificationCount();
+  });
+  document.addEventListener('notifications-updated', function () {
+    notificationCountPromise = null;
+    updateNotificationCount();
+  });
   document.addEventListener('DOMContentLoaded', function () { renderChrome(false); });
   document.addEventListener('languagechange', function () { renderChrome(true); });
 })();

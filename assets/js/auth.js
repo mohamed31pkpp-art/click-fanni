@@ -17,7 +17,7 @@
   var CLIENT_PAGES = [
     'client-home.html', 'services.html', 'service-details.html',
     'technicians.html', 'technician-profile.html', 'booking.html',
-    'location.html', 'payment.html', 'invoice.html', 'tracking.html',
+    'location.html', 'payment.html', 'tracking.html',
     'rating.html', 'client-orders.html', 'client-order-details.html',
     'support.html'
   ];
@@ -28,7 +28,7 @@
     'transactions.html', 'technician-stats.html', 'technician-settings.html'
   ];
   var SHARED_PAGES = [
-    'chat.html', 'notifications.html', 'profile.html', 'settings.html'
+    'chat.html', 'notifications.html', 'profile.html', 'settings.html', 'invoice.html'
   ];
   var AUTH_ENTRY_PAGES = [
     'account-type.html', 'register-client.html', 'register-technician.html',

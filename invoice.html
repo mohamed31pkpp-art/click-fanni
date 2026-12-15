@@ -23,7 +23,7 @@
 <aside class="card p-5 sm:p-6 h-fit"><h2 class="font-bold text-slate-900">إجراءات الطلب</h2>
 <form id="invoice-form" data-api-form data-endpoint="/service-requests/{id}/confirm" data-method="POST" data-success="تم تأكيد وإتمام الطلب" data-redirect-template="tracking.html?id={id}" data-requires-id="true">
 <input type="hidden" name="orderId" data-query-id>
-<button class="btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">تأكيد وإتمام الطلب</button></form>
+<button class="btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit" disabled>تأكيد وإتمام الطلب</button><p class="hint mt-3">يُفعّل تأكيد الإتمام بعد تنفيذ الفني للمهمة.</p></form>
 <a class="btn btn-outline w-full mt-3 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" data-query-link="payment.html" href="payment.html">تغيير وسيلة الدفع</a>
 <button class="btn btn-outline w-full mt-3 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="button" data-action="print">طباعة الفاتورة</button>
 <a class="btn btn-outline w-full mt-3 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" data-query-link="support.html" href="support.html">الإبلاغ عن مشكلة</a>
@@ -33,6 +33,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>

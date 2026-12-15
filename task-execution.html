@@ -30,8 +30,8 @@
 <div><label class="label" for="extraDesc">وصف المصاريف</label><input class="input" id="extraDesc" name="extraDesc" type="text" placeholder="اكتب وصف المصاريف الإضافية" aria-label="اكتب وصف المصاريف الإضافية"></div>
 </div>
 <div class="grid md:grid-cols-2 gap-6 mt-6">
-<label class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer"><i class="ri-camera-line text-slate-500" aria-hidden="true"></i><b class="block mt-2">صورة قبل العمل</b><input class="hidden" type="file" name="beforePhoto" accept="image/*"></label>
-<label class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer"><i class="ri-camera-line text-slate-500" aria-hidden="true"></i><b class="block mt-2">صورة بعد العمل</b><input class="hidden" type="file" name="afterPhoto" accept="image/*"></label>
+<label class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer"><i class="ri-camera-line text-slate-500" aria-hidden="true"></i><b class="block mt-2">صورة قبل العمل</b><input class="hidden" type="file" name="beforePhoto" accept="image/*" data-image-preview="#before-photo-preview"><img id="before-photo-preview" class="hidden mt-3 w-full aspect-[4/3] object-cover rounded-2xl border border-slate-200" alt="معاينة صورة قبل العمل"></label>
+<label class="border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer"><i class="ri-camera-line text-slate-500" aria-hidden="true"></i><b class="block mt-2">صورة بعد العمل</b><input class="hidden" type="file" name="afterPhoto" accept="image/*" data-image-preview="#after-photo-preview"><img id="after-photo-preview" class="hidden mt-3 w-full aspect-[4/3] object-cover rounded-2xl border border-slate-200" alt="معاينة صورة بعد العمل"></label>
 </div>
 <button class="btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">حفظ التقرير والانتقال للفاتورة</button>
 </form></div></section></main>
@@ -40,6 +40,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>

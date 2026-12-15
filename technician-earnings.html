@@ -22,7 +22,7 @@
 <div class="space-y-6"><div data-summary="earnings"></div>
 <div class="grid lg:grid-cols-3 gap-6">
 <section class="lg:col-span-2"><h2 class="section-title mb-6">سجل المعاملات</h2><div class="space-y-6" data-render="transactions"></div></section>
-<form class="card p-5 sm:p-6 h-fit" data-api-form data-endpoint="/withdrawals" data-method="POST" data-success="تم إرسال طلب سحب الأرباح">
+<form id="withdrawal-form" class="card p-5 sm:p-6 h-fit" data-api-form data-reset data-endpoint="/withdrawals" data-method="POST" data-success="تم إرسال طلب سحب الأرباح">
 <h2 class="font-bold text-slate-900 mb-4">طلب سحب الأرباح</h2><div class="space-y-6">
 <div><label class="label" for="amount">المبلغ (ج.م)</label><input class="input" id="amount" name="amount" type="number" min="1" step="0.01" placeholder="أدخل مبلغ السحب" required aria-label="أدخل مبلغ السحب"></div>
 <div><label class="label" for="method">وسيلة السحب</label><select class="input" id="method" name="method" required><option value="">اختر...</option><option value="vodafone_cash">فودافون كاش</option><option value="bank_transfer">تحويل بنكي</option><option value="fawry">فوري</option></select></div>
@@ -34,6 +34,7 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
 <script src="assets/js/api.js"></script>
 <script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>

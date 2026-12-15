@@ -4,7 +4,7 @@
    frontend works as-is when the API is served from the same
    domain/path (for example https://example.com/api/...).
    Point it to an absolute URL only if the API lives elsewhere.
-   Load order: auth (head guard) -> config -> i18n -> locations -> api -> realtime -> dom -> ui -> app -> pages.
+   Load order: auth (head guard) -> config -> i18n -> locations -> demo-data -> api -> realtime -> dom -> ui -> app -> pages.
    ============================================================ */
 window.APP_CONFIG = {
   APP_NAME: 'كليك فني',
@@ -12,6 +12,10 @@ window.APP_CONFIG = {
   SLOGAN: 'صلح بيتك بضغطة',
   SLOGAN_EN: 'Fix your home in one click',
   API_BASE_URL: 'api',
+  // Temporary presentation mode. Set DEMO_MODE to false to disable all local demo data
+  // and use real fetch requests to API_BASE_URL with no demo fallback.
+  DEMO_MODE: true,
+  DEMO_DB_KEY: 'clickFanniDemoDB_v1',
   CURRENCY: 'ج.م',
   CURRENCY_EN: 'EGP',
   LOCALE: 'ar-EG',
