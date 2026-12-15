@@ -72,13 +72,13 @@
     return el('a', {
       className: 'nav-link inline-flex items-center gap-2 ' + (className || '') + (active ? ' is-active' : ''),
       attrs: {href: href, 'aria-current': active ? 'page' : null}
-    }, [icon(NAV_ICONS[href] || 'ri-arrow-left-s-line', ''), el('span', {text: t(label)})]);
+    }, [icon(NAV_ICONS[href] || 'ri-arrow-left-s-line', ''), el('span', {className: 'nav-link__label', text: t(label)})]);
   }
   function languageControl() {
     function button(language, label) {
       var active = window.I18n.getLanguage() === language;
       return el('button', {
-        className: 'px-2 sm:px-3 py-2 rounded-full text-sm font-bold transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98] ' + (active ? 'bg-brand-600 text-white' : 'text-slate-600'),
+        className: 'language-option px-2 sm:px-3 py-2 rounded-full text-sm font-bold transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98] ' + (active ? 'bg-brand-600 text-white' : 'text-slate-600'),
         attrs: {type: 'button', 'aria-pressed': active ? 'true' : 'false', 'aria-label': t('اختيار اللغة') + ': ' + label},
         dataset: {language: language},
         text: label,
@@ -88,24 +88,24 @@
     return el('div', {
       className: 'language-pill inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1',
       attrs: {role: 'group', 'aria-label': t('اختيار اللغة')}
-    }, [icon('ri-global-line', 'hidden min-[420px]:inline-block text-slate-500 ms-1'), button('ar', 'عربي'), button('en', 'EN')]);
+    }, [icon('ri-global-line', 'language-icon hidden min-[420px]:inline-block text-slate-500 ms-1'), button('ar', 'عربي'), button('en', 'EN')]);
   }
   function authControls(user, compact) {
     if (!user) {
       return [
-        el('a', {className: 'font-bold text-brand-700 inline-flex items-center gap-2 transition-all duration-200 ease-out hover:text-brand-600', attrs: {href: 'login.html'}, text: t('تسجيل الدخول')}),
-        el('a', {className: 'btn btn-primary !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: 'account-type.html'}, text: t('إنشاء حساب')})
+        el('a', {className: 'header-login font-bold text-brand-700 inline-flex items-center gap-2 transition-all duration-200 ease-out hover:text-brand-600', attrs: {href: 'login.html'}, text: t('تسجيل الدخول')}),
+        el('a', {className: 'header-register btn btn-primary !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: 'account-type.html'}, text: t('إنشاء حساب')})
       ];
     }
     var profile = window.Auth ? window.Auth.profilePage() : roleHome();
     return [
-      el('a', {className: 'btn btn-outline !py-2 max-w-44 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: profile, 'aria-label': t('الملف الشخصي')}}, [
-        icon('ri-user-line', 'text-slate-500 shrink-0'), el('span', {className: 'truncate', text: user.name || user.fullName || t('الملف الشخصي')})
+      el('a', {className: 'header-profile btn btn-outline !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: profile, 'aria-label': t('الملف الشخصي')}}, [
+        icon('ri-user-line', 'text-slate-500 shrink-0'), el('span', {className: 'header-profile__name truncate', text: user.name || user.fullName || t('الملف الشخصي')})
       ]),
       el('button', {
-        className: 'btn ' + (compact ? 'btn-outline' : 'btn-primary') + ' !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {type: 'button'}, dataset: {action: 'logout'}
-      }, [icon('ri-logout-box-r-line', compact ? 'text-slate-500' : 'text-white'), document.createTextNode(t('خروج'))])
+        className: 'header-logout btn ' + (compact ? 'btn-outline' : 'btn-primary') + ' !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        attrs: {type: 'button', 'aria-label': t('خروج'), title: t('خروج')}, dataset: {action: 'logout'}
+      }, [icon('ri-logout-box-r-line', compact ? 'text-slate-500' : 'text-white'), el('span', {className: 'header-logout__label', text: t('خروج')})])
     ];
   }
   function downloadButton(className) {
@@ -113,13 +113,13 @@
     return el('a', {
       className: className + (page === 'download-app.html' ? ' !bg-brand-600 !text-white !border-brand-600' : ''),
       attrs: {href: 'download-app.html', 'aria-current': page === 'download-app.html' ? 'page' : null}
-    }, [icon('ri-download-cloud-2-line', page === 'download-app.html' ? 'text-white' : 'text-slate-500'), document.createTextNode(t('حمّل البرنامج الآن'))]);
+    }, [icon('ri-download-cloud-2-line', page === 'download-app.html' ? 'text-white' : 'text-slate-500'), el('span', {className: 'download-app-label', text: t('حمّل البرنامج الآن')})]);
   }
   function brandMark(dark) {
-    return el('div', {className: 'brand-static flex items-center gap-2 shrink-0 cursor-default select-none', attrs: {'aria-label': t('كليك فني') + ' — ' + t('صلح بيتك بضغطة')}}, [
+    return el('div', {className: 'header-brand brand-static flex items-center gap-2 shrink-0 cursor-default select-none', attrs: {'aria-label': t('كليك فني') + ' — ' + t('صلح بيتك بضغطة')}}, [
       el('img', {className: 'w-10 h-10 sm:w-12 sm:h-12 aspect-square rounded-2xl object-cover shadow-sm', attrs: {src: window.ClickFanniLogoDataUri || 'data:,', alt: t('شعار كليك فني')}}),
-      el('span', {className: 'leading-tight max-[359px]:hidden'}, [
-        el('b', {className: 'text-lg sm:text-xl block ' + (dark ? 'text-white' : 'text-slate-900'), text: t('كليك فني')}),
+      el('span', {className: 'brand-copy leading-tight max-[359px]:hidden'}, [
+        el('b', {className: 'brand-name text-lg sm:text-xl block ' + (dark ? 'text-white' : 'text-slate-900'), text: t('كليك فني')}),
         el('span', {className: 'brand-slogan hidden min-[420px]:block text-xs sm:text-sm font-bold ' + (dark ? 'text-blue-100' : 'text-brand-600'), text: t('صلح بيتك بضغطة')})
       ])
     ]);
@@ -138,10 +138,10 @@
       : role === 'technician'
         ? links.concat([['orders-history.html','الطلبات السابقة'],['transactions.html','المعاملات'],['chat.html','المحادثة'],['notifications.html','الإشعارات'],['technician-settings.html','الملف الشخصي'],['settings.html','الإعدادات']])
         : links.concat([['account-type.html','إنشاء حساب'],['register-client.html','أنا عميل'],['register-technician.html','انضم كفني'],['login.html','تسجيل الدخول']]);
-    var desktopNav = el('nav', {className: 'hidden xl:flex items-center gap-1 2xl:gap-4 mx-auto font-bold text-slate-700 text-sm whitespace-nowrap', attrs: {'aria-label': t('القائمة')}},
+    var desktopNav = el('nav', {className: 'header-nav hidden xl:flex items-center gap-1 font-bold text-slate-700 text-sm', attrs: {'aria-label': t('القائمة')}},
       links.map(function (link) { return navLink(link[0], link[1], page); }));
     var notification = el('a', {
-      className: 'relative hidden sm:inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full border border-slate-200 bg-white transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      className: 'header-notification relative hidden sm:inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full border border-slate-200 bg-white transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
       attrs: {href: 'notifications.html', 'aria-label': t('الإشعارات'), 'aria-current': page === 'notifications.html' ? 'page' : null}
     }, [
       icon('ri-notification-3-line', 'text-slate-500 text-xl'),
@@ -149,7 +149,7 @@
     ]);
     var mobilePanelId = 'mobile-navigation';
     var mobileButton = el('button', {
-      className: 'xl:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full border border-slate-200 bg-white transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      className: 'header-menu xl:hidden inline-flex items-center justify-center w-11 h-11 shrink-0 rounded-full border border-slate-200 bg-white transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
       attrs: {type: 'button', 'aria-label': t('القائمة'), 'aria-expanded': 'false', 'aria-controls': mobilePanelId}
     }, [icon('ri-menu-line', 'text-slate-600 text-xl')]);
     var mobileAuth = el('div', {className: 'grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/80'});
@@ -192,17 +192,17 @@
       if (event.key === 'Escape' && mobilePanel.classList.contains('is-open')) closeMobile(true);
     });
     var actionItems = [
-      downloadButton('btn btn-outline hidden lg:inline-flex !min-h-11 !px-4 !py-2 whitespace-nowrap transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]')
+      downloadButton('header-download btn btn-outline hidden lg:inline-flex !min-h-11 !px-4 !py-2 whitespace-nowrap transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]')
     ];
     if (user) actionItems.push(notification);
     actionItems.push(languageControl(), mobileButton);
-    var actions = el('div', {className: 'header-actions ms-auto xl:ms-0 flex items-center gap-2 shrink-0'}, actionItems);
+    var actions = el('div', {className: 'header-actions flex items-center gap-2'}, actionItems);
     authControls(user, false).forEach(function (node, index) {
-      node.classList.add('hidden', user && index === 0 ? '2xl:inline-flex' : 'md:inline-flex', 'whitespace-nowrap');
+      node.classList.add('whitespace-nowrap'); if (!user) node.classList.add('header-guest-action');
       actions.appendChild(node);
     });
     return el('header', {className: 'site-header sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200/80 shadow-sm'}, [
-      el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 min-h-16 py-2 relative flex items-center gap-2'}, [brandMark(false), desktopNav, actions, mobilePanel])
+      el('div', {className: 'site-header__inner min-h-16 py-2 relative'}, [brandMark(false), desktopNav, actions, mobilePanel])
     ]);
   }
   function routesFor(role) {
@@ -451,7 +451,32 @@
     });
   }
 
+  function renderMaintenanceScene() {
+    var scene = document.querySelector('.maintenance-scene');
+    var page = document.body.dataset.page || 'index.html';
+    var variant = /technician|nearby|schedule|earnings|transactions|orders-history/.test(page) ? 'technician'
+      : /client|services|booking|payment|tracking|support|rating|profile/.test(page) ? 'client' : 'public';
+    if (!scene) {
+      scene = el('div', {className: 'maintenance-scene', attrs: {'aria-hidden': 'true'}});
+      [
+        ['scene-gear scene-gear--one', 'ri-settings-3-line'],
+        ['scene-gear scene-gear--two', 'ri-settings-4-line'],
+        ['scene-tool scene-tool--one', 'ri-tools-line'],
+        ['scene-tool scene-tool--two', 'ri-drop-line'],
+        ['scene-tool scene-tool--three', 'ri-plug-line'],
+        ['scene-tool scene-tool--four', 'ri-temp-cold-line'],
+        ['scene-tool scene-tool--five', 'ri-home-5-line'],
+        ['scene-route scene-route--one', 'ri-route-line'],
+        ['scene-route scene-route--two', 'ri-pulse-line']
+      ].forEach(function (item) {
+        scene.appendChild(el('span', {className: item[0]}, [icon(item[1], '')]));
+      });
+      document.body.insertBefore(scene, document.body.firstChild);
+    }
+    scene.dataset.variant = variant;
+  }
   function renderChrome(restoreLanguageFocus) {
+    renderMaintenanceScene();
     var headerSlot = document.getElementById('site-header');
     var footerSlot = document.getElementById('site-footer');
     var bottomSlot = document.getElementById('bottom-nav');

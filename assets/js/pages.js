@@ -2166,9 +2166,11 @@
     });
   }
   function initialsFor(name) {
+    var generic = ['فني','عميل','العرض','التجريبي','تجريبي','حساب','demo','technician','customer','account'];
     var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-    if (!parts.length) return 'ك';
-    return parts.slice(0, 2).map(function (part) { return part.charAt(0); }).join('');
+    var meaningful = parts.filter(function (part) { return generic.indexOf(part.toLowerCase()) === -1; });
+    if (!meaningful.length) return parts.length ? parts[0].charAt(0) : 'ك';
+    return meaningful.slice(0, 2).map(function (part) { return part.charAt(0); }).join('');
   }
   function avatarNode(user, sizeClass, textClass) {
     var src = user && (user.avatarThumb || user.avatarUrl || user.avatar);
@@ -2198,7 +2200,7 @@
       return el('article', {className: 'card p-5'}, [
         el('span', {className: 'icon-box'}, [icon(metric[2], 'text-brand-600')]),
         el('p', {className: 'muted mt-4', text: t(metric[0])}),
-        el('b', {className: 'text-xl sm:text-2xl text-slate-900 block mt-1 break-words', text: String(metric[1])})
+        el('b', {className: 'metric-value text-xl sm:text-2xl text-slate-900 block mt-1 break-words', text: String(metric[1])})
       ]);
     }));
   }
