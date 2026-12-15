@@ -43,7 +43,11 @@
   function statusBadge(status, label) {
     var classes = {new:'badge-orange',accepted:'',on_the_way:'badge-orange',completed:'badge-green',cancelled:'badge-red',rejected:'badge-red',pending:'badge-orange'};
     var labels = {new:'تم إرسال الطلب',accepted:'تم قبول الطلب',on_the_way:'الفني في الطريق',completed:'اكتملت الصيانة',cancelled:'الطلب ملغي',rejected:'مرفوض',pending:'تم إرسال الطلب'};
-    return el('span', {className: 'badge ' + (classes[status] || 'badge-gray'), text: t(label || labels[status] || status || '')});
+    var live = ['new', 'pending', 'accepted', 'on_the_way'].indexOf(status) !== -1;
+    return el('span', {className: 'badge ' + (classes[status] || 'badge-gray')}, [
+      el('span', {className: 'status-dot' + (live ? ' status-dot--live' : ''), attrs: {'aria-hidden': 'true'}}),
+      document.createTextNode(t(label || labels[status] || status || ''))
+    ]);
   }
   function stars(rating) {
     return el('span', {className: 'inline-flex items-center gap-2 font-bold text-slate-900'}, [
@@ -52,13 +56,23 @@
     ]);
   }
 
+  var NAV_ICONS = {
+    'index.html': 'ri-home-5-line', 'client-home.html': 'ri-home-5-line', 'technician-home.html': 'ri-home-5-line',
+    'services.html': 'ri-tools-line', 'technicians.html': 'ri-user-settings-line', 'booking.html': 'ri-add-circle-line',
+    'client-orders.html': 'ri-file-list-3-line', 'profile.html': 'ri-user-line', 'technician-settings.html': 'ri-user-line',
+    'nearby-orders.html': 'ri-map-pin-line', 'schedule.html': 'ri-calendar-line', 'technician-earnings.html': 'ri-wallet-3-line',
+    'technician-stats.html': 'ri-bar-chart-box-line', 'about.html': 'ri-information-line', 'faq.html': 'ri-question-line',
+    'contact.html': 'ri-customer-service-2-line', 'chat.html': 'ri-chat-3-line', 'notifications.html': 'ri-notification-3-line',
+    'support.html': 'ri-lifebuoy-line', 'settings.html': 'ri-settings-3-line', 'orders-history.html': 'ri-history-line',
+    'transactions.html': 'ri-exchange-funds-line', 'account-type.html': 'ri-user-add-line',
+    'register-client.html': 'ri-home-heart-line', 'register-technician.html': 'ri-hammer-line', 'login.html': 'ri-login-circle-line'
+  };
   function navLink(href, label, page, className) {
     var active = page === href;
     return el('a', {
-      className: (className || 'inline-flex items-center gap-2 transition-all duration-200 ease-out hover:text-brand-600') + (active ? ' text-brand-700' : ''),
-      attrs: {href: href, 'aria-current': active ? 'page' : null},
-      text: t(label)
-    });
+      className: 'nav-link inline-flex items-center gap-2 ' + (className || '') + (active ? ' is-active' : ''),
+      attrs: {href: href, 'aria-current': active ? 'page' : null}
+    }, [icon(NAV_ICONS[href] || 'ri-arrow-left-s-line', ''), el('span', {text: t(label)})]);
   }
   function languageControl() {
     function button(language, label) {
@@ -72,7 +86,7 @@
       });
     }
     return el('div', {
-      className: 'inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1',
+      className: 'language-pill inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1',
       attrs: {role: 'group', 'aria-label': t('اختيار اللغة')}
     }, [icon('ri-global-line', 'hidden min-[420px]:inline-block text-slate-500 ms-1'), button('ar', 'عربي'), button('en', 'EN')]);
   }
@@ -145,12 +159,12 @@
       mobileAuth.appendChild(node);
     });
     var mobilePanel = el('nav', {
-      className: 'dropdown-panel xl:hidden absolute inset-inline-4 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-md',
+      className: 'dropdown-panel mobile-nav-panel xl:hidden absolute inset-inline-4 top-[calc(100%+0.5rem)] z-50 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-2xl border border-slate-200/80 bg-white p-4 shadow-md',
       attrs: {id: mobilePanelId, 'aria-label': t('القائمة')}
     }, [
       downloadButton('btn btn-primary w-full mb-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]'),
       el('div', {className: 'grid gap-1 font-bold text-slate-700'},
-        mobileLinks.map(function (link) { return navLink(link[0], link[1], page, 'flex items-center gap-2 rounded-xl px-4 py-2 transition-all duration-200 ease-out hover:bg-slate-50'); })),
+        mobileLinks.map(function (link) { return navLink(link[0], link[1], page, 'flex w-full'); })),
       mobileAuth
     ]);
     function closeMobile(returnFocus) {
@@ -161,7 +175,8 @@
       mobileButton.appendChild(icon('ri-menu-line', 'text-slate-600 text-xl'));
       if (returnFocus) mobileButton.focus();
     }
-    mobileButton.addEventListener('click', function () {
+    mobileButton.addEventListener('click', function (event) {
+      event.stopPropagation();
       var open = mobilePanel.classList.toggle('is-open');
       mobileButton.setAttribute('aria-expanded', open ? 'true' : 'false');
       mobileButton.setAttribute('aria-label', t(open ? 'إغلاق القائمة' : 'القائمة'));
@@ -296,7 +311,7 @@
             footerColumn('ابدأ الآن', [['account-type.html','إنشاء حساب'],['register-client.html','أنا عميل'],['register-technician.html','انضم كفني'],['login.html','تسجيل الدخول']]),
             footerColumn('الدعم', [['faq.html','أسئلة شائعة'],['contact.html','اتصل بنا'],['terms.html','الشروط والأحكام'],['privacy.html','خصوصية الموقع']])
           ];
-    return el('footer', {className: 'bg-slate-900 text-slate-200'}, [
+    return el('footer', {className: 'site-footer bg-slate-900 text-slate-200'}, [
       el('div', {className: 'container-x max-w-[90rem] mx-auto px-4 sm:px-6 lg:px-4 2xl:px-8 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6'},
         [intro].concat(columns)),
       el('div', {className: 'border-t border-white/10'}, [
@@ -324,7 +339,10 @@
       return el('a', {
         className: page === link[0] ? 'active' : '',
         attrs: {href: link[0], 'aria-current': page === link[0] ? 'page' : null}
-      }, [icon(link[1], page === link[0] ? 'text-brand-600' : 'text-slate-400'), document.createTextNode(t(link[2]))]);
+      }, [
+        el('span', {className: 'bottom-nav__icon'}, [icon(link[1], page === link[0] ? 'text-brand-600' : 'text-slate-400')]),
+        el('span', {text: t(link[2])})
+      ]);
     }));
   }
 
@@ -447,6 +465,13 @@
       document.querySelector('.skip-link').textContent = t('تخطي إلى المحتوى');
     }
     updateNotificationCount();
+    document.querySelectorAll('.hero-wave').forEach(function (hero) {
+      if (hero.querySelector('.hero-float')) return;
+      [['hero-float hero-float--1', 'ri-tools-line'], ['hero-float hero-float--2', 'ri-flashlight-line'], ['hero-float hero-float--3', 'ri-snowy-line']]
+        .forEach(function (item) {
+          hero.appendChild(el('span', {className: item[0], attrs: {'aria-hidden': 'true'}}, [icon(item[1], '')]));
+        });
+    });
     if (restoreLanguageFocus) {
       var button = document.querySelector('[data-language="' + window.I18n.getLanguage() + '"]');
       if (button) button.focus();
@@ -471,6 +496,16 @@
     notificationCountPromise = null;
     updateNotificationCount();
   });
+  var scrollTicking = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTicking) return;
+    scrollTicking = true;
+    requestAnimationFrame(function () {
+      var header = document.querySelector('.site-header');
+      if (header) header.classList.toggle('is-scrolled', window.scrollY > 12);
+      scrollTicking = false;
+    });
+  }, {passive: true});
   document.addEventListener('DOMContentLoaded', function () { renderChrome(false); });
   document.addEventListener('languagechange', function () { renderChrome(true); });
 })();

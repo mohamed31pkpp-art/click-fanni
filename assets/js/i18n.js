@@ -6,6 +6,8 @@
 (function () {
   'use strict';
   var DICTIONARY = {
+  "استقبل طلبات قريبة وجدول مهامك وأرباحك": "Receive nearby orders and manage your tasks and earnings",
+  "اطلب صيانة وتابع طلبك خطوة بخطوة": "Request maintenance and track your order step by step",
   "1) الخدمة ووصف العطل": "1) Service and fault description",
   "1. طبيعة الخدمة": "1. Nature of the service",
   "1–3 سنوات": "1–3 years",

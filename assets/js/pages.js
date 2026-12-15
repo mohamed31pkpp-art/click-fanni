@@ -92,7 +92,7 @@
       return el('article', {className: 'card p-5 sm:p-6'}, [
         el('span', {className: 'icon-box'}, [icon(metric[2] || 'ri-bar-chart-box-line', 'text-brand-600')]),
         el('p', {className: 'muted mt-4', text: t(metric[0])}),
-        el('b', {className: 'text-2xl text-slate-900 block mt-1', text: String(metric[1])})
+        el('b', {className: 'metric-value text-2xl text-slate-900 block mt-1', text: String(metric[1])})
       ]);
     }));
   }
@@ -2017,7 +2017,7 @@
               var height = Math.max(8, Math.round(Number(item.amount || 0) / max * 120));
               return el('div', {className: 'text-center'}, [
                 el('div', {className: 'hint mb-2', text: window.UI.money(item.amount || 0)}),
-                el('div', {className: 'bg-brand-600 rounded-t-2xl mx-auto w-full max-w-12', style: 'height:' + height + 'px'}),
+                el('div', {className: 'earnings-bar bg-brand-600 rounded-t-2xl mx-auto w-full max-w-12', style: 'height:' + height + 'px'}),
                 el('div', {className: 'hint mt-2 break-words', text: item.label})
               ]);
             }))
