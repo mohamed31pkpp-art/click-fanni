@@ -37,7 +37,7 @@
   }
   function statusBadge(status, label) {
     var classes = {new:'badge-orange',accepted:'',in_progress:'badge-orange',completed:'badge-green',cancelled:'badge-red',rejected:'badge-red',pending:'badge-orange'};
-    var labels = {new:'جديد',accepted:'مقبول',in_progress:'قيد التنفيذ',completed:'مكتمل',cancelled:'ملغي',rejected:'مرفوض',pending:'قيد المعالجة'};
+    var labels = {new:'قيد الانتظار',accepted:'مقبول',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',rejected:'مرفوض',pending:'قيد الانتظار'};
     return el('span', {className: 'badge ' + (classes[status] || 'badge-gray'), text: t(label || labels[status] || status || '')});
   }
   function stars(rating) {
@@ -78,7 +78,8 @@
         el('a', {className: 'btn btn-primary !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: 'account-type.html'}, text: t('إنشاء حساب')})
       ];
     }
-    var home = user.role === 'admin' ? 'admin-dashboard.html' : (user.role === 'technician' ? 'technician-home.html' : 'client-orders.html');
+    var role = String(user.role || '').toLowerCase();
+    var home = role === 'admin' ? 'admin-dashboard.html' : (role === 'technician' ? 'technician-home.html' : 'client-orders.html');
     return [
       el('a', {className: 'btn btn-outline !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: home}}, [
         icon('ri-user-line', 'text-slate-500'), document.createTextNode(user.name || t('حسابي'))
@@ -108,7 +109,7 @@
   function buildHeader() {
     var page = document.body.dataset.page || '';
     var user = currentUser();
-    var links = [['index.html','الرئيسية'],['services.html','الخدمات'],['technicians.html','الفنيون'],['booking.html','اطلب صيانة'],['offers.html','العروض']];
+    var links = [['index.html','الرئيسية'],['services.html','الخدمات'],['technicians.html','الفنيون'],['booking.html','اطلب صيانة']];
     var mobileLinks = links.concat([['faq.html','الأسئلة الشائعة'],['notifications.html','الإشعارات'],['register-technician.html','انضم كفني']]);
     var desktopNav = el('nav', {className: 'hidden xl:flex items-center gap-1 2xl:gap-4 mx-auto font-bold text-slate-700 text-sm whitespace-nowrap', attrs: {'aria-label': t('القائمة')}},
       links.map(function (link) { return navLink(link[0], link[1], page); }));
@@ -185,10 +186,10 @@
     'location.html': [['index.html','الرئيسية'],['booking.html','إنشاء طلب صيانة'],['location.html','تحديد موقع الخدمة']],
     'payment.html': [['index.html','الرئيسية'],['booking.html','إنشاء طلب صيانة'],['payment.html','اختيار وسيلة الدفع']],
     'invoice.html': [['index.html','الرئيسية'],['client-orders.html','طلباتي'],['invoice.html','تفاصيل الفاتورة']],
-    'tracking.html': [['index.html','الرئيسية'],['client-orders.html','طلباتي'],['tracking.html','تتبع الفني']],
+    'tracking.html': [['index.html','الرئيسية'],['client-orders.html','طلباتي'],['tracking.html','متابعة حالة الطلب']],
     'rating.html': [['index.html','الرئيسية'],['client-orders.html','طلباتي'],['rating.html','تقييم الفني والخدمة']],
     'support.html': [['index.html','الرئيسية'],['support.html','الشكاوى والدعم الفني']],
-    'account-type.html': [['welcome.html','أهلًا بك في كليك فني'],['account-type.html','اختر نوع الحساب']],
+    'account-type.html': [['index.html','الرئيسية'],['account-type.html','اختر نوع الحساب']],
     'register-client.html': [['account-type.html','اختر نوع الحساب'],['register-client.html','تسجيل حساب عميل']],
     'register-technician.html': [['account-type.html','اختر نوع الحساب'],['register-technician.html','تسجيل حساب فني']],
     'login.html': [['index.html','الرئيسية'],['login.html','تسجيل الدخول']],
@@ -218,12 +219,10 @@
     'admin-reports.html': [['admin-dashboard.html','لوحة تحكم الإدارة'],['admin-reports.html','تقارير الإدارة']],
     'about.html': [['index.html','الرئيسية'],['about.html','من نحن']],
     'faq.html': [['index.html','الرئيسية'],['faq.html','الأسئلة الشائعة']],
-    'offers.html': [['index.html','الرئيسية'],['offers.html','العروض']],
     'contact.html': [['index.html','الرئيسية'],['contact.html','اتصل بنا']],
     'terms.html': [['index.html','الرئيسية'],['terms.html','الشروط والأحكام']],
     'privacy.html': [['index.html','الرئيسية'],['privacy.html','سياسة الخصوصية']],
     'download-app.html': [['index.html','الرئيسية'],['download-app.html','حمّل البرنامج الآن']],
-    'sitemap.html': [['index.html','الرئيسية'],['sitemap.html','خريطة الموقع']]
   };
   function buildBreadcrumb() {
     var page = document.body.dataset.page || '';
@@ -268,17 +267,10 @@
       }))
     ]);
     return el('footer', {className: 'bg-slate-900 text-slate-200'}, [
-      el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid sm:grid-cols-2 lg:grid-cols-5 gap-6'}, [
+      el('div', {className: 'container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6'}, [
         intro,
-        footerColumn('شركتنا', [['about.html','من نحن'],['register-technician.html','انضم كفني'],['offers.html','العروض'],['sitemap.html','خريطة الموقع']]),
+        footerColumn('شركتنا', [['about.html','من نحن'],['register-technician.html','انضم كفني'],['download-app.html','حمّل البرنامج الآن'],['contact.html','اتصل بنا']]),
         footerColumn('الخدمات الشائعة', [['services.html?category=سباكة','سباكة'],['services.html?category=كهرباء','كهرباء'],['services.html?category=تكييف','تكييف'],['services.html?category=نجارة','نجارة']]),
-        footerColumn('مناطق الخدمة', [
-          ['services.html?location=university-district','حي الجامعة'],
-          ['services.html?location=new-toriel','توريل الجديدة'],
-          ['services.html?location=talkha','طلخا'],
-          ['services.html?location=meet-ghamr','ميت غمر'],
-          ['index.html#service-coverage','كل مناطق الخدمة']
-        ]),
         footerColumn('الدعم', [['faq.html','أسئلة شائعة'],['support.html','الشكاوى والدعم'],['contact.html','اتصل بنا'],['terms.html','الشروط والأحكام'],['privacy.html','خصوصية الموقع']])
       ]),
       el('div', {className: 'border-t border-white/10'}, [

@@ -23,7 +23,7 @@
 <nav class="card p-5" aria-label="روابط الحساب">
 <a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="client-orders.html">طلباتي</a>
 <a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="notifications.html">الإشعارات</a>
-<a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="offers.html">العروض</a>
+
 <a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="settings.html">الإعدادات</a>
 <a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="support.html">الدعم والشكاوى</a>
 </nav></div>
@@ -34,8 +34,8 @@
 <div><label class="label" for="fullName">الاسم بالكامل</label><input class="input" id="fullName" name="fullName" type="text" placeholder="أدخل اسمك بالكامل" required autocomplete="name" aria-label="أدخل اسمك بالكامل"></div>
 <div><label class="label" for="phone">رقم الهاتف</label><input class="input" id="phone" name="phone" type="tel" placeholder="أدخل رقم الهاتف" required autocomplete="tel" aria-label="أدخل رقم الهاتف"></div>
 <div><label class="label" for="email">البريد الإلكتروني</label><input class="input" id="email" name="email" type="email" placeholder="أدخل بريدك الإلكتروني" required autocomplete="email" aria-label="أدخل بريدك الإلكتروني"></div>
-<div><label class="label" for="governorate">المحافظة</label><select class="input" id="governorate" name="governorate" data-governorate-select required aria-label="المحافظة"></select></div>
-<div><div class="mb-3"><label class="label" for="locationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
+
+<div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
 <div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
 <div><label class="label" for="avatar">صورة شخصية</label><input class="input" id="avatar" name="avatar" type="file" accept="image/*"></div>
 </div>
@@ -47,6 +47,7 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>
 <script src="assets/js/dom.js"></script>
 <script src="assets/js/ui.js"></script>

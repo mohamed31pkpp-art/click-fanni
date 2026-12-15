@@ -142,7 +142,7 @@
     if (!multiple && select.dataset.includeAll === 'true') {
       var all = document.createElement('option');
       all.value = '';
-      all.textContent = window.I18n ? window.I18n.t(select.dataset.allLabel || 'كل مناطق الخدمة') : 'كل مناطق الخدمة';
+      all.textContent = window.I18n ? window.I18n.t(select.dataset.allLabel || 'كل المناطق') : 'كل المناطق';
       select.appendChild(all);
     }
 
@@ -170,30 +170,47 @@
     }
   }
 
-  function populateGovernorate(select) {
-    if (!select) return;
-    clear(select);
-    var option = document.createElement('option');
-    option.value = GOVERNORATE.id;
-    option.textContent = governorateLabel();
-    option.selected = true;
-    select.appendChild(option);
-    select.value = GOVERNORATE.id;
-  }
-
   function filterSelect(select, query) {
-    if (!select) return;
+    if (!select || select.hasAttribute('multiple')) return;
     var needle = String(query || '').trim().toLowerCase();
-    Array.prototype.forEach.call(select.querySelectorAll('optgroup'), function (optgroup) {
-      var visible = 0;
-      Array.prototype.forEach.call(optgroup.querySelectorAll('option'), function (option) {
-        var match = !needle || option.dataset.search.indexOf(needle) !== -1;
-        option.hidden = !match;
-        option.disabled = !match;
-        if (match) visible += 1;
+    var current = select.value;
+    if (!needle) { populateSelect(select, current); return; }
+    clear(select);
+    var placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = window.I18n ? window.I18n.t(select.dataset.includeAll === 'true'
+      ? (select.dataset.allLabel || 'كل المناطق') : (select.dataset.placeholder || 'اختر المنطقة...'))
+      : 'اختر المنطقة...';
+    select.appendChild(placeholder);
+    var matched = 0;
+    GROUPS.forEach(function (group) {
+      var locations = byGroup(group.id).filter(function (location) {
+        return (location.nameAr + ' ' + location.nameEn + ' ' + group.nameAr + ' ' + group.nameEn)
+          .toLowerCase().indexOf(needle) !== -1;
       });
-      optgroup.hidden = visible === 0;
+      if (!locations.length) return;
+      var optgroup = document.createElement('optgroup');
+      optgroup.label = groupLabel(group);
+      optgroup.dataset.groupId = group.id;
+      locations.forEach(function (location) {
+        var option = document.createElement('option');
+        option.value = location.id;
+        option.textContent = label(location);
+        option.dataset.search = (location.nameAr + ' ' + location.nameEn).toLowerCase();
+        optgroup.appendChild(option);
+        matched += 1;
+      });
+      select.appendChild(optgroup);
     });
+    if (!matched) {
+      var empty = document.createElement('option');
+      empty.value = '';
+      empty.disabled = true;
+      empty.textContent = window.I18n ? window.I18n.t('لا توجد منطقة مطابقة') : 'لا توجد منطقة مطابقة';
+      select.appendChild(empty);
+    }
+    if (current && select.querySelector('option[value="' + current + '"]')) select.value = current;
+    else select.value = '';
   }
 
   function renderCoverage(container) {
@@ -203,35 +220,25 @@
       var locations = byGroup(group.id);
       var card = document.createElement('article');
       card.className = 'card p-5 sm:p-6';
-      card.id = 'coverage-' + group.id;
-
       var heading = document.createElement('div');
       heading.className = 'flex items-start justify-between gap-4';
-      var titleWrap = document.createElement('div');
       var title = document.createElement('h3');
       title.className = 'font-bold text-lg text-slate-900';
       title.textContent = groupLabel(group);
-      var subtitle = document.createElement('p');
-      subtitle.className = 'muted mt-1';
-      subtitle.textContent = governorateLabel();
-      titleWrap.appendChild(title);
-      titleWrap.appendChild(subtitle);
       var count = document.createElement('span');
       count.className = 'badge shrink-0';
       count.textContent = String(locations.length);
-      heading.appendChild(titleWrap);
+      heading.appendChild(title);
       heading.appendChild(count);
       card.appendChild(heading);
-
       var list = document.createElement('ul');
       list.className = 'flex flex-wrap gap-2 mt-5';
       locations.forEach(function (location) {
         var item = document.createElement('li');
         var link = document.createElement('a');
-        link.className = 'badge !py-2 !px-3 transition-all duration-200 ease-out hover:brightness-95 focus-visible:outline-none';
+        link.className = 'badge !py-2 !px-3 transition-all duration-200 ease-out hover:brightness-95';
         link.href = 'services.html?location=' + encodeURIComponent(location.id);
         link.textContent = label(location);
-        link.setAttribute('aria-label', (window.I18n ? window.I18n.t('عرض الخدمات في') : 'عرض الخدمات في') + ' ' + label(location));
         item.appendChild(link);
         list.appendChild(item);
       });
@@ -245,12 +252,7 @@
     scope.querySelectorAll('[data-location-select]').forEach(function (select) {
       populateSelect(select);
     });
-    scope.querySelectorAll('[data-governorate-select]').forEach(function (select) {
-      populateGovernorate(select);
-    });
-    scope.querySelectorAll('[data-location-coverage]').forEach(function (container) {
-      renderCoverage(container);
-    });
+    scope.querySelectorAll('[data-location-coverage]').forEach(function (container) { renderCoverage(container); });
     scope.querySelectorAll('[data-location-search]').forEach(function (input) {
       if (input.dataset.locationSearchReady === 'true') return;
       input.dataset.locationSearchReady = 'true';
@@ -258,6 +260,7 @@
         var target = document.querySelector(input.dataset.locationTarget || '');
         filterSelect(target, input.value);
       });
+      if (input.value) filterSelect(document.querySelector(input.dataset.locationTarget || ''), input.value);
     });
   }
 
@@ -273,7 +276,6 @@
     governorateLabel: governorateLabel,
     nameFor: nameFor,
     populateSelect: populateSelect,
-    populateGovernorate: populateGovernorate,
     filterSelect: filterSelect,
     renderCoverage: renderCoverage,
     init: init

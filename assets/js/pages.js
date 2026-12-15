@@ -99,11 +99,11 @@
   function moneyIfPresent(value) { return hasValue(value) ? window.UI.money(value) : ''; }
   function canonicalLabel(value) {
     var labels = {
-      cash: 'نقدًا (كاش)', visa: 'بطاقة فيزا', vodafone_cash: 'فودافون كاش', fawry: 'فوري',
+      cash: 'نقدًا (كاش)', vodafone_cash: 'فودافون كاش', fawry: 'فوري',
       bank_transfer: 'تحويل بنكي', home: 'المنزل', work: 'العمل',
-      customer: 'عميل', technician: 'فني', admin: 'مدير نظام',
-      new: 'جديد', accepted: 'مقبول', rejected: 'مرفوض', in_progress: 'قيد التنفيذ',
-      completed: 'مكتمل', cancelled: 'ملغي', pending: 'قيد المعالجة'
+      customer: 'عميل', Customer: 'عميل', technician: 'فني', Technician: 'فني', admin: 'مدير نظام', Admin: 'مدير نظام',
+      new: 'قيد الانتظار', pending: 'قيد الانتظار', accepted: 'مقبول', rejected: 'مرفوض', in_progress: 'جاري التنفيذ',
+      completed: 'مكتمل', cancelled: 'ملغي'
     };
     return t(labels[value] || value || '');
   }
@@ -283,21 +283,6 @@
       el('b', {className: positive ? 'text-emerald-600' : 'text-red-600', text: (positive ? '+' : '') + window.UI.money(amount)})
     ]);
   }
-  function offerCard(offer) {
-    var children = [
-      el('span', {className: 'icon-box mx-auto'}, [icon(offer.icon || 'ri-price-tag-3-line', 'text-brand-600')]),
-      el('h3', {className: 'font-bold text-xl text-slate-900 mt-4', text: offer.title || ''})
-    ];
-    if (offer.desc) children.push(el('p', {className: 'muted mt-2', text: offer.desc}));
-    if (offer.code) {
-      children.push(el('div', {className: 'border-2 border-dashed border-blue-200 bg-blue-50 rounded-2xl py-2 font-bold tracking-widest mt-4', text: offer.code}));
-      children.push(el('button', {
-        className: 'btn btn-primary mt-4 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {type: 'button'}, dataset: {action: 'copy-code', code: offer.code}
-      }, [icon('ri-file-copy-line', 'text-white'), document.createTextNode(t('نسخ الكود'))]));
-    }
-    return el('article', {className: 'card p-6 text-center transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md'}, children);
-  }
   function complaintCard(complaint) {
     return el('article', {className: 'card p-5 sm:p-6'}, [
       el('div', {className: 'flex flex-wrap items-start justify-between gap-4'}, [
@@ -425,10 +410,6 @@
     document.querySelectorAll('[data-render="transactions"]').forEach(function (container) {
       loadList(container, function () { return window.Api.get('/transactions'); }, transactionCard,
         'لا توجد معاملات حاليًا.');
-    });
-    document.querySelectorAll('[data-render="offers"]').forEach(function (container) {
-      loadList(container, function () { return window.Api.get('/offers'); }, offerCard,
-        'لا توجد عروض متاحة حاليًا.', [{href: 'services.html', label: 'تصفح الخدمات', primary: true}]);
     });
     document.querySelectorAll('[data-render="complaints"]').forEach(function (container) {
       loadList(container, function () { return window.Api.get('/complaints'); }, complaintCard,
@@ -572,7 +553,7 @@
       }));
       actions.push(linkButton('chat.html?id=' + id, 'مراسلة العميل', false));
     } else {
-      actions.push(linkButton('tracking.html?id=' + id, 'تتبع الفني', true));
+      actions.push(linkButton('tracking.html?id=' + id, 'متابعة حالة الطلب', true));
       actions.push(linkButton('chat.html?id=' + id, 'دردشة', false));
       actions.push(linkButton('payment.html?id=' + id, 'الدفع', false));
       actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', false));
@@ -758,7 +739,6 @@
             ['طريقة الدفع', (invoice.paymentMethod || order.paymentMethod) ? canonicalLabel(invoice.paymentMethod || order.paymentMethod) : ''],
             ['تكلفة الخدمة', moneyIfPresent(pick(invoice, ['servicePrice', 'serviceCost']))],
             ['رسوم الانتقال', moneyIfPresent(invoice.travelFee)],
-            ['الخصم', moneyIfPresent(invoice.discount)],
             ['المبلغ الإجمالي', moneyIfPresent(pick(invoice, ['total', 'amount']))]
           ])])
         ]));
@@ -780,7 +760,6 @@
           el('div', {className: 'mt-5'}, [detailRows([
             ['تكلفة الخدمة', moneyIfPresent(pick(order, ['servicePrice', 'serviceCost', 'price']))],
             ['رسوم الانتقال', moneyIfPresent(order.travelFee)],
-            ['الخصم', moneyIfPresent(order.discount)],
             ['المبلغ الإجمالي', moneyIfPresent(pick(order, ['total', 'amount']))]
           ])]),
           !hasValue(pick(order, ['total', 'amount']))
@@ -793,34 +772,64 @@
     document.querySelectorAll('[data-detail="tracking"]').forEach(function (container) {
       var id = query('id') || query('orderId');
       if (!id) {
-        missingId(container, 'اختر طلبًا من طلباتك لتتبع الفني.', [{href: 'client-orders.html', label: 'طلباتي', primary: true}]);
+        missingId(container, 'اختر طلبًا من طلباتك لمتابعة حالته.', [{href: 'client-orders.html', label: 'طلباتي', primary: true}]);
         return;
       }
       loadDetail(container, '/service-requests/' + encodeURIComponent(id) + '/tracking', function (tracking) {
         var order = tracking.order || tracking;
-        container.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
+        var rawStatus = String(tracking.status || order.status || 'pending').toLowerCase();
+        var statusMap = {
+          new: 'pending', pending: 'pending', waiting: 'pending',
+          accepted: 'accepted', in_progress: 'in_progress', inprogress: 'in_progress',
+          completed: 'completed', rejected: 'rejected', cancelled: 'cancelled', canceled: 'cancelled'
+        };
+        var status = statusMap[rawStatus] || 'pending';
+        var steps = [
+          ['pending', 'قيد الانتظار', 'ri-time-line'],
+          ['accepted', 'مقبول', 'ri-checkbox-circle-line'],
+          ['in_progress', 'جاري التنفيذ', 'ri-tools-line'],
+          ['completed', 'مكتمل', 'ri-check-double-line']
+        ];
+        var terminal = status === 'rejected' || status === 'cancelled';
+        var currentIndex = terminal ? -1 : steps.findIndex(function (step) { return step[0] === status; });
+        if (currentIndex < 0 && !terminal) currentIndex = 0;
+        var timeline = el('ol', {className: 'order-timeline', attrs: {'aria-label': t('مراحل حالة الطلب')}},
+          steps.map(function (step, index) {
+            var state = terminal ? 'is-muted' : (index < currentIndex ? 'is-done' : (index === currentIndex ? 'is-current' : 'is-upcoming'));
+            return el('li', {className: 'order-timeline__step ' + state,
+              attrs: {'aria-current': !terminal && index === currentIndex ? 'step' : null}}, [
+              el('span', {className: 'order-timeline__marker'}, [icon(step[2], 'text-current')]),
+              el('span', {className: 'order-timeline__label', text: t(step[1])})
+            ]);
+          }));
+        var children = [
           el('div', {className: 'flex flex-wrap justify-between gap-6'}, [
             el('div', {}, [
               el('span', {className: 'hint', text: t('رقم الطلب') + ' #' + (order.id || id)}),
-              el('h2', {className: 'font-bold text-2xl text-slate-900 mt-2', text: tracking.technicianName || order.technician || t('حالة التتبع')}),
+              el('h2', {className: 'font-bold text-2xl text-slate-900 mt-2', text: order.service || order.title || t('حالة الطلب')}),
               tracking.message ? el('p', {className: 'muted mt-2', text: tracking.message}) : null
             ]),
-            order.status || tracking.status ? window.UI.statusBadge(tracking.status || order.status, tracking.statusAr || order.statusAr) : null
+            window.UI.statusBadge(status, tracking.statusAr || order.statusAr)
           ]),
-          el('div', {className: 'mt-6'}, [detailRows([
-            ['منطقة الخدمة', locationLabel(order)],
-            ['العنوان التفصيلي', pick(order, ['address', 'detailedAddress'])],
-            ['موعد الوصول المتوقع', tracking.eta || tracking.estimatedArrival],
-            ['آخر تحديث', tracking.updatedAt ? formatDateTime({createdAt: tracking.updatedAt}) : ''],
-            ['خط العرض', tracking.latitude],
-            ['خط الطول', tracking.longitude]
-          ])]),
-          el('div', {className: 'flex flex-wrap gap-2 mt-6'}, [
-            linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة', true),
-            linkButton('client-order-details.html?id=' + encodeURIComponent(id), 'تفاصيل الطلب', false),
-            linkButton('support.html?id=' + encodeURIComponent(id), 'طلب مساعدة', false)
-          ])
+          el('div', {className: 'mt-8'}, [timeline])
+        ];
+        if (terminal) {
+          children.push(el('div', {className: 'mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800 font-bold',
+            text: t(status === 'rejected' ? 'تم رفض الطلب' : 'تم إلغاء الطلب')}));
+        }
+        children.push(el('div', {className: 'mt-6'}, [detailRows([
+          ['الفني', tracking.technicianName || order.technician || order.technicianName],
+          ['منطقة الخدمة', locationLabel(order)],
+          ['العنوان التفصيلي', pick(order, ['address', 'detailedAddress'])],
+          ['الموعد', formatDateTime(order)],
+          ['آخر تحديث', tracking.updatedAt ? formatDateTime({createdAt: tracking.updatedAt}) : '']
+        ])]));
+        children.push(el('div', {className: 'flex flex-wrap gap-2 mt-6'}, [
+          linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة', true),
+          linkButton('client-order-details.html?id=' + encodeURIComponent(id), 'تفاصيل الطلب', false),
+          linkButton('support.html?id=' + encodeURIComponent(id), 'طلب مساعدة', false)
         ]));
+        container.appendChild(el('article', {className: 'card p-5 sm:p-6'}, children));
       }, [{href: 'client-orders.html', label: 'طلباتي'}]);
     });
 
@@ -911,7 +920,7 @@
           box.appendChild(el('p', {className: 'muted text-center py-8', text: t('لا توجد رسائل بعد. اكتب أول رسالة بالأسفل.')}));
         }
         messages.forEach(function (message) {
-          var mine = message.mine === true || message.senderRole === 'customer' && document.body.dataset.page === 'chat.html' && message.fromCurrentUser === true;
+          var mine = message.mine === true || String(message.senderRole || '').toLowerCase() === 'customer' && document.body.dataset.page === 'chat.html' && message.fromCurrentUser === true;
           box.appendChild(el('div', {className: 'chat-bubble ' + (mine || message.fromCurrentUser ? 'chat-me' : 'chat-other'), text: message.body || message.text || ''}));
         });
         container.appendChild(box);
@@ -1049,7 +1058,6 @@
     var rows = [
       t('الخدمة:') + ' ' + t(data.category || '—'),
       t('وصف العطل:') + ' ' + (data.description || '—'),
-      t('المحافظة:') + ' ' + window.Locations.governorateLabel(),
       t('منطقة الخدمة:') + ' ' + (data.locationId ? window.Locations.nameFor(data.locationId) : '—'),
       t('العنوان التفصيلي:') + ' ' + (data.address || '—'),
       t('الموعد:') + ' ' + (data.date || '') + ' ' + (data.time || ''),
@@ -1068,8 +1076,6 @@
     if (category && query('category')) category.value = query('category');
     var serviceId = form.querySelector('[name="serviceId"]');
     if (serviceId) serviceId.value = query('serviceId');
-    var technicianId = form.querySelector('[name="technicianId"]');
-    if (technicianId) technicianId.value = query('technicianId');
     var locationSelect = form.querySelector('[name="locationId"]');
     if (locationSelect && query('location')) locationSelect.value = query('location');
     function showStep() {

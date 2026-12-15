@@ -124,9 +124,6 @@ body>div,body>main{width:100%}
 #site-footer{margin-top:auto}
 .container-x{width:min(80rem,100%);margin-inline:auto}
 img,video{max-width:100%;height:auto}
-/* Welcome: blue section stretches to the footer with no white gap */
-body[data-page="welcome.html"] #main-content{padding-bottom:0;display:flex;flex-direction:column}
-body[data-page="welcome.html"] .hero-wave{flex:1;display:grid;align-items:center;width:100%}
 /* Hero layout hardening: columns can shrink, nothing clips in RTL/LTR */
 .hero-grid{grid-template-columns:minmax(0,1fr)}
 @media(min-width:1024px){.hero-grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr)}}
@@ -138,5 +135,27 @@ body[data-page="welcome.html"] .hero-wave{flex:1;display:grid;align-items:center
 #hero-location{min-width:0;max-width:100%}
 @media(max-width:767px){
   #main-content{padding-bottom:2.5rem}
-  body[data-page="welcome.html"] #main-content{padding-bottom:0}
+}
+
+/* Download actions, location selects and order timeline */
+[data-download-actions] .btn{width:100%;justify-content:center;text-align:center}
+.location-select{width:100%;min-width:0;max-width:100%;position:relative;z-index:1}
+#hero-location{width:100%}
+@media(min-width:768px){#hero-location{width:auto;min-width:12rem}}
+.order-timeline{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;position:relative}
+.order-timeline:before{content:"";position:absolute;top:1.375rem;inset-inline:12.5%;height:.25rem;border-radius:999px;background:#e2e8f0}
+.order-timeline__step{position:relative;display:flex;flex-direction:column;align-items:center;gap:.5rem;text-align:center;min-width:0}
+.order-timeline__marker{width:2.75rem;height:2.75rem;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#e2e8f0;color:#64748b;border:4px solid #fff;box-shadow:var(--shadow-sm);z-index:1}
+.order-timeline__label{font-size:.8125rem;font-weight:700;line-height:1.5;color:#64748b;overflow-wrap:anywhere}
+.order-timeline__step.is-done .order-timeline__marker{background:#059669;color:#fff}
+.order-timeline__step.is-done .order-timeline__label{color:#047857}
+.order-timeline__step.is-current .order-timeline__marker{background:var(--brand);color:#fff;box-shadow:0 0 0 6px rgb(11 71 163/.14)}
+.order-timeline__step.is-current .order-timeline__label{color:var(--brand)}
+.order-timeline__step.is-muted{opacity:.55}
+@media(max-width:480px){
+  .order-timeline{gap:.25rem}
+  .order-timeline__marker{width:2.5rem;height:2.5rem}
+  .order-timeline:before{top:1.25rem}
+  .order-timeline__label{font-size:.75rem}
+  [data-download-actions] .btn{white-space:normal;line-height:1.5}
 }

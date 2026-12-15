@@ -25,9 +25,9 @@
 <div><label class="label" for="phone">رقم الهاتف</label><input class="input" id="phone" name="phone" type="tel" placeholder="أدخل رقم الهاتف" required autocomplete="tel" aria-label="أدخل رقم الهاتف"></div>
 <div><label class="label" for="specialization">التخصص الأساسي</label><select class="input" id="specialization" name="specialization" required><option value="">اختر...</option><option value="سباكة">سباكة</option><option value="كهرباء">كهرباء</option><option value="تكييف">تكييف</option><option value="نجارة">نجارة</option><option value="أجهزة منزلية">أجهزة منزلية</option><option value="دهانات">دهانات</option><option value="تنظيف">تنظيف</option></select></div>
 <div><label class="label" for="experience">سنوات الخبرة</label><select class="input" id="experience" name="experience" required><option value="">اختر...</option><option value="أقل من سنة">أقل من سنة</option><option value="1–3 سنوات">1–3 سنوات</option><option value="4–7 سنوات">4–7 سنوات</option><option value="8–12 سنة">8–12 سنة</option><option value="أكثر من 12 سنة">أكثر من 12 سنة</option></select></div>
-<div><label class="label" for="governorate">المحافظة</label><select class="input" id="governorate" name="governorate" data-governorate-select required aria-label="المحافظة"></select></div>
-<div><div class="mb-3"><label class="label" for="locationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة العمل الأساسية</label><select class="input" id="locationId" name="locationId" data-location-select required aria-label="منطقة العمل الأساسية" autocomplete="off"></select></div></div>
-<div class="md:col-span-2"><label class="label" for="serviceAreaIds">مناطق العمل</label><select class="input min-h-40" id="serviceAreaIds" name="serviceAreaIds" data-location-select multiple size="8" required aria-label="مناطق العمل" autocomplete="off"></select><p class="hint mt-2">اختر منطقة واحدة أو أكثر من مناطق عملك.</p></div>
+
+<div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة العمل الأساسية</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة العمل الأساسية" autocomplete="off"></select></div></div>
+<div class="md:col-span-2"><label class="label" for="serviceAreaIds">مناطق العمل</label><select class="input location-select min-h-40" id="serviceAreaIds" name="serviceAreaIds" data-location-select multiple size="8" required aria-label="مناطق العمل" autocomplete="off"></select><p class="hint mt-2">اختر منطقة واحدة أو أكثر من مناطق عملك.</p></div>
 <div><label class="label" for="radiusKm">نطاق العمل (كم)</label><input class="input" id="radiusKm" name="radiusKm" type="number" min="1" step="1" placeholder="أدخل نطاق العمل بالكيلومتر" required aria-label="أدخل نطاق العمل بالكيلومتر"></div>
 <div><label class="label" for="basePrice">سعر الزيارة الأساسي (ج.م)</label><input class="input" id="basePrice" name="basePrice" type="number" min="0" step="0.01" placeholder="أدخل سعر الزيارة الأساسي" required aria-label="أدخل سعر الزيارة الأساسي"></div>
 <div><label class="label" for="avatar">صورة شخصية</label><input class="input" id="avatar" name="avatar" type="file" accept="image/*"></div>
@@ -42,6 +42,7 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>
 <script src="assets/js/dom.js"></script>
 <script src="assets/js/ui.js"></script>

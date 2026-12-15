@@ -26,10 +26,26 @@
   }
   applyLogo();
 
+  function normalizePayload(form, data) {
+    delete data.locationQuery;
+    delete data.serviceQuery;
+    if (form.id === 'booking-form') {
+      var technicianId = query('technicianId');
+      delete data.technicianId;
+      data.TechnicianId = technicianId
+        ? (/^\d+$/.test(technicianId) ? Number(technicianId) : technicianId)
+        : null;
+    }
+    return data;
+  }
   function formData(form) {
     var data = {};
     new FormData(form).forEach(function (value, key) {
       if (value instanceof File) return;
+      var field = form.elements[key];
+      if (field && field.dataset && field.dataset.valueType === 'int' && value !== '') {
+        value = parseInt(value, 10);
+      }
       if (data[key] !== undefined) {
         if (!Array.isArray(data[key])) data[key] = [data[key]];
         data[key].push(value);
@@ -40,17 +56,30 @@
         data[checkbox.name] = false;
       }
     });
-    return data;
+    return normalizePayload(form, data);
   }
   function requestBody(form) {
-    var hasFile = Array.prototype.some.call(form.querySelectorAll('input[type="file"]'), function (input) {
+    var fileInputs = Array.prototype.slice.call(form.querySelectorAll('input[type="file"]'));
+    var hasFile = fileInputs.some(function (input) {
       return input.files && input.files.length && input.files[0].size > 0;
     });
-    if (!hasFile) return formData(form);
-    var body = new FormData(form);
-    form.querySelectorAll('input[type="checkbox"]').forEach(function (checkbox) {
-      if (checkbox.name && checkbox.value === 'on' && !body.has(checkbox.name)) {
-        body.append(checkbox.name, 'false');
+    var forceMultipart = form.dataset.encoding === 'multipart' ||
+      (form.getAttribute('enctype') || '').toLowerCase() === 'multipart/form-data';
+    if (!hasFile && !forceMultipart) return formData(form);
+    var data = formData(form);
+    var body = new FormData();
+    Object.keys(data).forEach(function (key) {
+      var value = data[key];
+      if (value === null || value === undefined) {
+        if (key === 'TechnicianId') body.append(key, '');
+        return;
+      }
+      if (Array.isArray(value)) value.forEach(function (item) { body.append(key, String(item)); });
+      else body.append(key, String(value));
+    });
+    fileInputs.forEach(function (input) {
+      if (input.files && input.files.length && input.files[0].size > 0) {
+        body.append(input.name, input.files[0], input.files[0].name);
       }
     });
     return body;
@@ -159,7 +188,7 @@
       window.UI.toast(form.dataset.success || result.message || 'تم بنجاح');
       var redirect = '';
       if (form.id === 'login-form') {
-        var role = JSON.parse(localStorage.getItem(window.APP_CONFIG.USER_KEY) || '{}').role;
+        var role = String(JSON.parse(localStorage.getItem(window.APP_CONFIG.USER_KEY) || '{}').role || '').toLowerCase();
         redirect = role === 'admin' ? 'admin-dashboard.html' :
           (role === 'technician' ? 'technician-home.html' : 'client-orders.html');
       } else if (form.id === 'location-form') {
@@ -232,10 +261,13 @@
       });
     }
     if (action === 'toast') window.UI.toast(actionNode.dataset.message || 'تم');
-    if (action === 'store-download') {
-      var storeUrl = actionNode.dataset.store === 'ios' ? window.APP_CONFIG.APP_STORE_URL : window.APP_CONFIG.GOOGLE_PLAY_URL;
-      if (storeUrl) window.open(storeUrl, '_blank', 'noopener,noreferrer');
-      else window.UI.toast('تعذر فتح رابط التحميل حاليًا. يمكنك طلب الصيانة من الموقع مباشرة.', true);
+    if (action === 'app-download' || action === 'store-download') {
+      var kind = actionNode.dataset.download || (actionNode.dataset.store === 'ios' ? 'app-store' : 'google-play');
+      var downloadUrl = kind === 'apk' ? window.APP_CONFIG.APK_DOWNLOAD_URL
+        : (kind === 'app-store' ? window.APP_CONFIG.APP_STORE_URL : window.APP_CONFIG.GOOGLE_PLAY_URL);
+      if (downloadUrl) window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      else if (kind === 'app-store') window.UI.toast('نسخة iOS متاحة قريبًا. يمكنك استخدام الموقع الآن.');
+      else window.UI.toast('متاح بنسخة تجريبية APK قريبًا');
     }
     if (action === 'geolocation') {
       if (!navigator.geolocation) {
@@ -395,14 +427,18 @@
       input.setAttribute('autocapitalize', 'off');
       input.setAttribute('spellcheck', 'false');
     });
-    /* Download page: store buttons appear only when store links are set. */
-    var storeBlock = document.querySelector('[data-store-block]');
-    var websiteBlock = document.querySelector('[data-website-block]');
-    if (storeBlock && websiteBlock) {
-      var hasStore = Boolean(window.APP_CONFIG.GOOGLE_PLAY_URL || window.APP_CONFIG.APP_STORE_URL);
-      storeBlock.hidden = !hasStore;
-      websiteBlock.hidden = hasStore;
-    }
+    document.querySelectorAll('[data-image-preview]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var preview = document.querySelector(input.dataset.imagePreview || '');
+        if (!preview) return;
+        var file = input.files && input.files[0];
+        if (!file || !window.URL || !URL.createObjectURL) { preview.classList.add('hidden'); return; }
+        if (preview.dataset.objectUrl) URL.revokeObjectURL(preview.dataset.objectUrl);
+        preview.dataset.objectUrl = URL.createObjectURL(file);
+        preview.src = preview.dataset.objectUrl;
+        preview.classList.remove('hidden');
+      });
+    });
     document.querySelectorAll('[data-language-select]').forEach(function (select) {
       select.value = window.I18n.getLanguage();
     });

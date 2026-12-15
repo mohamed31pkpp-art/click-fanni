@@ -24,15 +24,15 @@
 <div class="card p-5 sm:p-6">
 <h2 class="font-bold text-xl text-slate-900">اختر منطقة الخدمة</h2>
 <p class="muted mt-2">ابحث عن منطقتك، ثم اخترها واكتب عنوانك التفصيلي.</p>
-<div class="mt-6"><div><div class="mb-3"><label class="label" for="locationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div></div>
+<div class="mt-6"><div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div></div>
 <button class="btn btn-outline mt-4 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="button" data-action="geolocation"><i class="ri-focus-3-line text-slate-500" aria-hidden="true"></i> موقعي الحالي</button>
 <p class="hint mt-3">استخدم موقعك الحالي لتسهيل تحديد العنوان، ثم اختر منطقتك.</p>
 </div>
-<div class="card p-5 sm:p-6"><h2 class="font-bold text-lg text-slate-900">مناطق الخدمة</h2><div class="grid md:grid-cols-2 gap-6 mt-5" data-location-coverage></div></div>
+<div class="card p-5 sm:p-6"><h2 class="font-bold text-lg text-slate-900">المناطق المتاحة</h2><div class="grid md:grid-cols-2 gap-6 mt-5" data-location-coverage></div></div>
 </div>
 <aside class="card p-5 sm:p-6 h-fit"><h2 class="font-bold text-slate-900">تفاصيل العنوان</h2>
 <div class="space-y-6 mt-6">
-<div><label class="label" for="governorate">المحافظة</label><select class="input" id="governorate" name="governorate" data-governorate-select required aria-label="المحافظة"></select></div>
+
 <div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة، علامة مميزة" required aria-label="الشارع، العمارة، الدور، الشقة، علامة مميزة"></div>
 <div><label class="label" for="placeType">نوع المكان</label><select class="input" id="placeType" name="placeType" required><option value="">اختر...</option><option value="home">المنزل</option><option value="work">العمل</option></select></div>
 </div>
@@ -44,6 +44,7 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>
 <script src="assets/js/dom.js"></script>
 <script src="assets/js/ui.js"></script>

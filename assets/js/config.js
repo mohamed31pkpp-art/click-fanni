@@ -4,7 +4,7 @@
    frontend works as-is when the API is served from the same
    domain/path (for example https://example.com/api/...).
    Point it to an absolute URL only if the API lives elsewhere.
-   Load order: config -> i18n -> locations -> api -> dom -> ui -> app -> pages.
+   Load order: config -> i18n -> locations -> api -> realtime -> dom -> ui -> app -> pages.
    ============================================================ */
 window.APP_CONFIG = {
   APP_NAME: 'كليك فني',
@@ -19,8 +19,10 @@ window.APP_CONFIG = {
   LANGUAGE_KEY: 'clickFanniLanguage',
   TOKEN_KEY: 'clickFanniToken',
   USER_KEY: 'clickFanniUser',
-  // Official store links. Leave empty to show the website actions
-  // on the download page instead of store buttons.
+  // Download links. Buttons stay visible; empty links show a user message.
+  APK_DOWNLOAD_URL: '',
   GOOGLE_PLAY_URL: '',
-  APP_STORE_URL: ''
+  APP_STORE_URL: '',
+  // ASP.NET Core SignalR hub URL. Leave empty until the backend hub is ready.
+  SIGNALR_HUB_URL: ''
 };

@@ -19,14 +19,14 @@
 <div id="site-header"></div>
 <main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-user-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">تسجيل حساب عميل</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">أنشئ حسابك واختر منطقة الخدمة داخل الدقهلية.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
 <form class="card p-5 sm:p-6 max-w-3xl mx-auto" data-api-form data-endpoint="/auth/register/customer" data-method="POST" data-success="تم إنشاء حساب العميل بنجاح" data-redirect="login.html">
-<input type="hidden" name="role" value="customer">
+<input type="hidden" name="role" value="Customer">
 <div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="fullName">الاسم بالكامل</label><input class="input" id="fullName" name="fullName" type="text" placeholder="أدخل اسمك بالكامل" required autocomplete="name" aria-label="أدخل اسمك بالكامل"></div>
 <div><label class="label" for="phone">رقم الهاتف</label><input class="input" id="phone" name="phone" type="tel" placeholder="أدخل رقم الهاتف" required autocomplete="tel" aria-label="أدخل رقم الهاتف"></div>
 <div><label class="label" for="email">البريد الإلكتروني</label><input class="input" id="email" name="email" type="email" placeholder="أدخل بريدك الإلكتروني" required autocomplete="email" aria-label="أدخل بريدك الإلكتروني"></div>
 <div><label class="label" for="password">كلمة المرور</label><input class="input" id="password" name="password" type="password" placeholder="8 أحرف على الأقل" required autocomplete="new-password" aria-label="8 أحرف على الأقل"></div>
-<div><label class="label" for="governorate">المحافظة</label><select class="input" id="governorate" name="governorate" data-governorate-select required aria-label="المحافظة"></select></div>
-<div><div class="mb-3"><label class="label" for="locationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
+
+<div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
 <div class="md:col-span-2"><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
 </div>
 <label class="flex gap-2 items-start mt-6"><input type="checkbox" name="agreeTerms" required class="mt-1 accent-blue-700"><span>أوافق على <a class="text-brand-700 font-bold transition-all duration-200 ease-out" href="terms.html">الشروط والأحكام</a> و<a class="text-brand-700 font-bold transition-all duration-200 ease-out" href="privacy.html">سياسة الخصوصية</a></span></label>
@@ -38,6 +38,7 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>
 <script src="assets/js/dom.js"></script>
 <script src="assets/js/ui.js"></script>

@@ -22,12 +22,12 @@
 <input type="hidden" name="orderId" data-query-id>
 <div class="lg:col-span-2 space-y-6">
 <label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="cash" class="w-5 h-5 accent-blue-600" checked><span class="text-4xl"><i class="ri-money-dollar-circle-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">الدفع نقدًا (كاش)</b><span class="hint">ادفع للفني عند الوصول</span></span><span class="badge badge-orange">الافتراضي</span></label>
-<label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="visa" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-bank-card-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">بطاقة فيزا</b><span class="hint">ادفع ببطاقتك البنكية بأمان</span></span></label>
+
 <label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="vodafone_cash" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-smartphone-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">فودافون كاش</b><span class="hint">ادفع باستخدام محفظة فودافون كاش</span></span></label>
 <label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="fawry" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-file-list-3-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">فوري</b><span class="hint">ادفع باستخدام فوري</span></span></label>
 <div class="card p-5 sm:p-6"><h2 class="font-bold text-slate-900 mb-4">بيانات الدفع الإلكتروني (عند الحاجة)</h2><div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="walletPhone">رقم الهاتف / المحفظة</label><input class="input" id="walletPhone" name="walletPhone" type="tel" placeholder="أدخل رقم الهاتف" aria-label="أدخل رقم الهاتف"></div>
-<div><label class="label" for="coupon">كود خصم</label><input class="input" id="coupon" name="coupon" type="text" placeholder="أدخل كود الخصم إن وجد" aria-label="أدخل كود الخصم إن وجد" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+
 </div><p class="hint mt-3">عند اختيار الدفع بالبطاقة ستكمل عملية الدفع في صفحة دفع آمنة.</p></div>
 </div>
 <aside class="space-y-6"><div data-detail="payment-summary"></div>
@@ -40,6 +40,7 @@
 <script src="assets/js/i18n.js"></script>
 <script src="assets/js/locations.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
 <script src="assets/js/logo-data.js"></script>
 <script src="assets/js/dom.js"></script>
 <script src="assets/js/ui.js"></script>

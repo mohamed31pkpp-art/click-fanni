@@ -8,9 +8,9 @@
 - JSON في الطلب والرد، وترميز UTF-8. النماذج التي تحتوي ملفات تُرسل `multipart/form-data`.
 - المصادقة: `Authorization: Bearer <token>` ما عدا التسجيل والدخول واستعادة كلمة المرور والقوائم العامة.
 - يرسل الفرونت `Accept-Language: ar` أو `Accept-Language: en` حسب لغة الواجهة.
-- الأدوار: `customer` و`technician` و`admin`.
-- حالات الطلب: `new` و`accepted` و`rejected` و`in_progress` و`completed` و`cancelled`.
-- طرق الدفع: `cash` وهو الافتراضي، و`visa`، و`vodafone_cash`، و`fawry`.
+- الأدوار المرسلة في التسجيل: `Customer` للعميل و`Technician` للفني بالضبط. دور الإدارة الراجع من السيرفر يمكن أن يكون `Admin`.
+- حالات الطلب: `pending` (قيد الانتظار؛ تقبل الواجهة أيضًا `new` كمرادف قديم) ← `accepted` (مقبول) ← `in_progress` (جاري التنفيذ) ← `completed` (مكتمل)، مع `rejected` و`cancelled` كحالتين نهائيتين بديلتين.
+- طرق الدفع الموحدة فقط: `cash` نقدًا وهو الافتراضي، و`vodafone_cash` فودافون كاش، و`fawry` فوري.
 - تصنيفات الخدمة العامة: `سباكة` و`كهرباء` و`تكييف` و`نجارة` و`أجهزة منزلية` و`دهانات` و`تنظيف`.
 - يمكن أن يعيد الباك إند القائمة مباشرة كمصفوفة، أو داخل `data`، أو داخل `items`/`results`. يمكن أن يعيد التفاصيل مباشرة أو داخل `data`.
 - الخطأ الموحد المقترح:
@@ -24,9 +24,9 @@
 }
 ```
 
-## مناطق الخدمة
+## المناطق المتاحة
 
-المحافظة الوحيدة هي الدقهلية: `governorate: "dakahlia"`.
+النطاق ثابت في محافظة الدقهلية فقط. لا تعرض الواجهة حقل اختيار محافظة ولا ترسل قيمة محافظة؛ يعتمد العقد على `locationId` من القائمة التالية.
 
 مصدر الأماكن في الفرونت هو `assets/js/locations.js`، ويحتوي على 44 قيمة `locationId` فقط:
 
@@ -37,7 +37,7 @@
 | المراكز والمدن الأقرب للمنصورة مباشرة | `talkha`, `mahalla-damana`, `nabaroh`, `aga`, `sherbin`, `dekernes`, `el-senbellawein` |
 | باقي مراكز ومدن محافظة الدقهلية | `meet-ghamr`, `belqas`, `el-stamoni`, `gamasa`, `new-mansoura`, `monyet-el-nasr`, `bani-obeid`, `el-kordi`, `tamy-el-amdid`, `meet-salsil`, `el-gamaleya`, `el-manzala`, `el-matareya` |
 
-الأسماء العربية المقابلة موثقة في `README.md` وفي `assets/js/locations.js`. يجب أن يتحقق الباك إند من `governorate` و`locationId` و`serviceAreaIds` ويرفض أي قيمة خارج القائمة. حقل `address` مخصص فقط للعنوان التفصيلي بعد اختيار المنطقة: الشارع والعمارة والدور والشقة.
+الأسماء العربية المقابلة موثقة في `README.md` وفي `assets/js/locations.js`. يجب أن يتحقق الباك إند من `locationId` و`serviceAreaIds` ويرفض أي قيمة خارج القائمة. حقل `address` مخصص فقط للعنوان التفصيلي بعد اختيار المنطقة: الشارع والعمارة والدور والشقة.
 
 ## Endpoints المستخدمة في الفرونت
 
@@ -67,7 +67,7 @@
 | PATCH | `/service-requests/{id}` | قبول/رفض/إلغاء/تحديث حالة | حسب الصلاحية |
 | GET | `/service-requests/{id}/invoice` | فاتورة الطلب | صاحب الطلب/إدارة |
 | POST | `/service-requests/{id}/confirm` | تأكيد وإتمام الطلب | عميل |
-| GET | `/service-requests/{id}/tracking` | حالة تتبع الطلب | صاحب الطلب/إدارة |
+| GET | `/service-requests/{id}/tracking` | حالة الطلب لعرض Timeline المراحل | صاحب الطلب/إدارة |
 | POST | `/service-requests/{id}/execution` | تقرير تنفيذ ومصاريف وصور | فني |
 | POST | `/payments` | إنشاء/تسجيل عملية دفع لطلب موجود | عميل |
 | POST | `/reviews` | تقييم فني بعد اكتمال الطلب | عميل |
@@ -85,7 +85,6 @@
 | GET | `/messages?orderId=` أو `?technicianId=` | رسائل محادثة | عميل/فني |
 | POST | `/messages` | إرسال رسالة | عميل/فني |
 | POST | `/contact` | رسالة تواصل | عام |
-| GET | `/offers` | العروض المنشورة | عام |
 | GET | `/admin/dashboard` | مؤشرات لوحة الإدارة | إدارة |
 | GET | `/admin/technicians` | مراجعة الفنيين | إدارة |
 | PATCH | `/admin/technicians/{id}` | اعتماد/رفض فني | إدارة |
@@ -123,7 +122,7 @@ Response:
   "user": {
     "id": "<user-id>",
     "name": "<user-name>",
-    "role": "customer"
+    "role": "Customer"
   }
 }
 ```
@@ -135,16 +134,14 @@ POST /service-requests
 {
   "category": "سباكة",
   "serviceId": "<service-id-or-empty>",
-  "technicianId": "<technician-id-or-empty>",
+  "TechnicianId": null,
   "description": "<fault-description>",
-  "governorate": "dakahlia",
   "locationId": "university-district",
   "address": "<street, building, floor, apartment>",
   "placeType": "home",
   "date": "<yyyy-mm-dd>",
   "time": "<hh:mm>",
-  "paymentMethod": "cash",
-  "coupon": "<optional-coupon>"
+  "paymentMethod": "cash"
 }
 ```
 
@@ -153,7 +150,7 @@ Response:
 ```json
 {
   "id": "<created-order-id>",
-  "status": "new",
+  "status": "pending",
   "message": "<success-message>"
 }
 ```
@@ -176,8 +173,7 @@ POST /payments
 {
   "orderId": "<existing-order-id>",
   "paymentMethod": "cash",
-  "walletPhone": "<optional-wallet-phone>",
-  "coupon": "<optional-coupon>"
+  "walletPhone": "<optional-wallet-phone>"
 }
 ```
 
@@ -187,9 +183,9 @@ POST /payments
 
 - الخدمة: `id`, `name`, `category`, `desc`, `icon`, `basePrice`, `rating`, `duration`, `orders`, `locationId`, `includes`.
 - الفني: `id`, `name`, `specialization`, `locationId`, `serviceAreaIds`, `rating`, `reviews`, `experience`, `jobs`, `available`, `verified`, `price`, `desc`, `services`, `reviewsList`.
-- الطلب: `id`, `service`, `category`, `customer`, `technician`, `status`, `statusAr`, `governorate`, `locationId`, `address`, `date`, `time`, `desc`, `paymentMethod`, `servicePrice`, `travelFee`, `discount`, `total`.
-- الفاتورة: حقول الطلب نفسها أو كائن `order`، مع `servicePrice`, `travelFee`, `discount`, `total`, `paymentMethod`.
-- التتبع: `status`, `statusAr`, `technicianName`, `eta`, `updatedAt`, `latitude`, `longitude`, `message`.
+- الطلب: `id`, `service`, `category`, `customer`, `technician`, `status`, `statusAr`, `locationId`, `address`, `date`, `time`, `desc`, `paymentMethod`, `servicePrice`, `travelFee`, `total`.
+- الفاتورة: حقول الطلب نفسها أو كائن `order`، مع `servicePrice`, `travelFee`, `total`, `paymentMethod`.
+- متابعة حالة الطلب: `status`, `statusAr`, `technicianName`, `updatedAt`, `message`، ويمكن تضمين كائن `order`. لا تحتاج الواجهة إحداثيات GPS؛ تعرض Timeline للحالات فقط.
 - الإشعار: `id`, `type`, `title`, `body`, `time` أو `createdAt`, `read`, `icon`.
 - المعاملة: `id`, `title`, `amount`, `method`, `status`, `type`, `date`, `orderId`.
 
@@ -198,6 +194,30 @@ POST /payments
 ## روابط المتاجر ومسارات الواجهة
 
 - صفحة تحميل التطبيق هي `download-app.html`، وزر «حمّل البرنامج الآن» يذهب إليها من النافبار وقائمة الموبايل والفوتر.
-- روابط المتاجر ليست Endpoints؛ تُضبط في `assets/js/config.js` عبر `GOOGLE_PLAY_URL` و`APP_STORE_URL`.
+- روابط التحميل ليست Endpoints؛ تُضبط في `assets/js/config.js` عبر `APK_DOWNLOAD_URL` و`GOOGLE_PLAY_URL` و`APP_STORE_URL`. الأزرار الثلاثة ظاهرة دائمًا، وعند غياب الرابط تعرض الواجهة رسالة للمستخدم بدل زر ميت.
 - اللوجو ثابت وغير قابل للضغط؛ العودة للرئيسية من رابط «الرئيسية».
-- مسار طلب الصيانة: الرئيسية ← الخدمات ← تفاصيل الخدمة ← الفنيون ← ملف الفني ← الحجز ← الموقع ← الدفع ← الفاتورة ← التتبع ← التقييم/الشكوى.
+- مسار طلب الصيانة: الرئيسية ← الخدمات ← تفاصيل الخدمة ← الفنيون ← ملف الفني ← الحجز ← الموقع ← الدفع ← الفاتورة ← متابعة حالة الطلب ← التقييم/الشكوى.
+
+
+## تسجيل العميل والفني
+
+- `POST /auth/register/customer` يرسل `role: "Customer"` بالضبط.
+- `POST /auth/register/technician` يرسل `role: "Technician"` بالضبط، ويُرسل دائمًا `multipart/form-data`.
+- سنوات خبرة الفني حقل `experience` بقيم عددية صحيحة فقط: `0` أو `1` أو `4` أو `8` أو `13`. في JSON تكون رقمًا، وفي FormData تكون القيمة الرقمية نفسها كنص رقمي ليتولى ربط النموذج في ASP.NET Core تحويلها إلى `int`.
+- صورة البطاقة/الصورة الشخصية تُرسل في حقل ملف اسمه `idCardImage` مع `accept="image/*"` في الواجهة. بقية حقول التسجيل، بما فيها `serviceAreaIds` متعددة القيم، تُرسل في نفس FormData.
+- لا يوجد حقل محافظة في نماذج التسجيل أو الحجز؛ النطاق ثابت في الدقهلية ويُحدد المكان بـ `locationId`.
+
+## اختيار فني معين عند الحجز
+
+- رابط الحجز من قائمة الفنيين أو ملف الفني: `booking.html?technicianId=<id>`.
+- عند إنشاء الطلب يرسل الفرونت الحقل باسم `TechnicianId` كما طلب فريق الباك إند: رقمًا إذا كان المعرف رقميًا، أو `null` صراحة في الحجز المباشر دون اختيار فني. بقية حقول payload الحالية camelCase مثل `serviceId` و`locationId` و`paymentMethod`.
+- إذا أُرسل الحجز كـ FormData بسبب صورة العطل، لا تستطيع FormData تمثيل `null`؛ يرسل الفرونت `TechnicianId` فارغًا في هذه الحالة فقط، ويجب أن يربطه الباك إند كقيمة null.
+
+## الشات والإشعارات Real-time (SignalR)
+
+- طبقة الاتصال في `assets/js/realtime.js`، وإعداد الرابط `SIGNALR_HUB_URL` في `assets/js/config.js` فارغ افتراضيًا حتى يرسل فريق الباك إند رابط Hub الرسمي. لا يوجد رابط مخترع في المشروع.
+- عند ضبط الرابط، تحمّل الواجهة مكتبة `@microsoft/signalr` الرسمية عبر CDN، وتنشئ الاتصال مع `accessTokenFactory` من توكن الجلسة و`withAutomaticReconnect()`.
+- أسماء الأحداث المتفق عليها: `ReceiveMessage` للرسائل و`ReceiveNotification` للإشعارات.
+- شكل payload المقترح لرسالة: `{ "id": "<message-id>", "orderId": "<order-id>", "body": "<text>", "senderRole": "Customer|Technician", "fromCurrentUser": false, "createdAt": "<iso-date>" }`.
+- شكل payload المقترح لإشعار: `{ "id": "<notification-id>", "type": "orders", "title": "<title>", "body": "<text>", "createdAt": "<iso-date>", "read": false }`.
+- عند غياب رابط Hub لا تحاول الواجهة الاتصال ولا تعرض أي تعليمات؛ تبقى الشات والإشعارات معتمدة على REST endpoints الحالية.
