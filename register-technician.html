@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/auth.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="assets/js/tailwind-config.js"></script>
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -18,7 +19,7 @@
 <body data-page="register-technician.html" class="bg-slate-50 text-slate-900 antialiased">
 <div id="site-header"></div>
 <main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-tools-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">تسجيل حساب فني</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">انضم إلى فريق كليك فني واختر مناطق عملك داخل الدقهلية.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
-<form class="card p-5 sm:p-6 max-w-4xl mx-auto" data-api-form data-endpoint="/auth/register/technician" data-method="POST" enctype="multipart/form-data" data-encoding="multipart" data-success="تم استلام طلب تسجيل الفني وسيخضع لمراجعة الإدارة" data-redirect="login.html">
+<form id="register-technician-form" class="card p-5 sm:p-6 max-w-4xl mx-auto" data-api-form data-endpoint="/auth/register/technician" data-method="POST" enctype="multipart/form-data" data-encoding="multipart" data-success="تم استلام طلب تسجيل الفني وسيخضع لمراجعة الإدارة">
 <input type="hidden" name="role" value="Technician">
 <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6"><b>تنبيه:</b> لن يتم تفعيل حساب الفني لاستقبال الطلبات إلا بعد مراجعة الإدارة والتحقق من الهوية والتخصص.</div>
 <div class="grid md:grid-cols-2 gap-6">

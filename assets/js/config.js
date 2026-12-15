@@ -4,7 +4,7 @@
    frontend works as-is when the API is served from the same
    domain/path (for example https://example.com/api/...).
    Point it to an absolute URL only if the API lives elsewhere.
-   Load order: config -> i18n -> locations -> api -> realtime -> dom -> ui -> app -> pages.
+   Load order: auth (head guard) -> config -> i18n -> locations -> api -> realtime -> dom -> ui -> app -> pages.
    ============================================================ */
 window.APP_CONFIG = {
   APP_NAME: 'كليك فني',

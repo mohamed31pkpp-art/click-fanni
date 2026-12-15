@@ -101,7 +101,7 @@
     var labels = {
       cash: 'نقدًا (كاش)', vodafone_cash: 'فودافون كاش', fawry: 'فوري',
       bank_transfer: 'تحويل بنكي', home: 'المنزل', work: 'العمل',
-      customer: 'عميل', Customer: 'عميل', technician: 'فني', Technician: 'فني', admin: 'مدير نظام', Admin: 'مدير نظام',
+      customer: 'عميل', Customer: 'عميل', technician: 'فني', Technician: 'فني',
       new: 'قيد الانتظار', pending: 'قيد الانتظار', accepted: 'مقبول', rejected: 'مرفوض', in_progress: 'جاري التنفيذ',
       completed: 'مكتمل', cancelled: 'ملغي'
     };
@@ -391,6 +391,18 @@
         function (order) { return orderCard(order, 'client-order-details.html'); },
         'لا توجد طلبات في حسابك حاليًا.', [{href: 'booking.html', label: 'طلب صيانة جديد', primary: true}]);
     });
+    document.querySelectorAll('[data-render="client-home-orders"]').forEach(function (container) {
+      loadList(container, function () {
+        return window.Api.get('/service-requests').then(function (result) {
+          var orders = normalizeList(result);
+          var active = orders.filter(function (order) {
+            return ['new','pending','accepted','in_progress'].indexOf(String(order.status || '').toLowerCase()) !== -1;
+          });
+          return (active.length ? active : orders).slice(0, 3);
+        });
+      }, function (order) { return orderCard(order, 'client-order-details.html'); },
+      'لا توجد طلبات في حسابك حاليًا.', [{href: 'booking.html', label: 'طلب صيانة جديد', primary: true}]);
+    });
     document.querySelectorAll('[data-render="nearby-orders"]').forEach(function (container) {
       loadList(container, function () {
         return window.Api.get('/service-requests?scope=nearby').then(function (result) {
@@ -419,100 +431,8 @@
       loadList(container, function () { return window.Api.get('/appointments'); }, appointmentCard,
         'لا توجد مواعيد حاليًا.');
     });
-    renderAdminTables();
     renderDetails();
     renderSummaries();
-  }
-
-  function actionButton(label, collection, id, payload, statusText, message, primary) {
-    return el('button', {
-      className: 'btn ' + (primary ? 'btn-primary' : 'btn-outline') + ' !py-2 !px-4 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-      attrs: {type: 'button'},
-      dataset: {action: 'admin-action', collection: collection, id: id,
-        payload: JSON.stringify(payload), statusText: statusText || '', message: message || ''},
-      text: t(label)
-    });
-  }
-  function cell(content, attrs) {
-    return el('td', {attrs: attrs || {}}, Array.isArray(content) ? content : [content]);
-  }
-  function adminRow(collection, item) {
-    var row = el('tr', {dataset: {adminRow: '', search: searchText([item.name, item.service, item.customer, item.technician, item.type, item.category, locationLabel(item)])}});
-    if (collection === 'technicians') {
-      row.append(
-        cell(el('b', {text: item.name || ''})), cell(t(item.specialization || '')), cell(locationLabel(item)),
-        cell(hasValue(item.rating) ? window.UI.stars(item.rating) : '—'),
-        cell(el('span', {className: 'badge ' + (item.verified ? 'badge-green' : 'badge-orange'), text: t(item.verified ? 'معتمد' : 'قيد المراجعة')}), {'data-status-cell': ''}),
-        cell(el('div', {className: 'flex gap-2'}, [
-          actionButton('اعتماد', 'technicians', item.id, {verified: true}, 'معتمد', 'تم اعتماد الفني', true),
-          actionButton('رفض', 'technicians', item.id, {verified: false}, '', 'تم رفض/إيقاف الفني', false)
-        ]))
-      );
-    } else if (collection === 'users') {
-      row.append(
-        cell(el('b', {text: item.name || ''})), cell(item.roleAr ? t(item.roleAr) : canonicalLabel(item.role)),
-        cell(el('span', {attrs: {dir: 'ltr'}, text: item.phone || ''})), cell(locationLabel(item)),
-        cell(el('span', {className: 'badge badge-green', text: t(item.status || '')}), {'data-status-cell': ''}),
-        cell(actionButton('تفعيل/إيقاف', 'users', item.id, {status: 'موقوف'}, 'موقوف', 'تم تحديث حالة المستخدم', false))
-      );
-    } else if (collection === 'services') {
-      var price = pick(item, ['basePrice', 'price']);
-      row.append(
-        cell(el('span', {className: 'inline-flex items-center gap-2'}, [icon(item.icon || 'ri-tools-line'), el('b', {text: item.name || ''})])),
-        cell(t(item.category || '')), cell(hasValue(price) ? window.UI.money(price) : '—'),
-        cell(hasValue(item.rating) ? window.UI.stars(item.rating) : '—'),
-        cell(hasValue(item.orders) ? String(item.orders) : '—'),
-        cell(linkButton('service-details.html?id=' + encodeURIComponent(item.id || ''), 'عرض', false))
-      );
-    } else if (collection === 'orders') {
-      var total = pick(item, ['total', 'price']);
-      row.append(
-        cell('#' + item.id), cell(el('b', {text: item.service || ''})), cell(item.customer || ''), cell(item.technician || '—'),
-        cell(window.UI.statusBadge(item.status, item.statusAr)), cell(hasValue(total) ? window.UI.money(total) : '—'),
-        cell(linkButton('client-order-details.html?id=' + encodeURIComponent(item.id || ''), 'تفاصيل', false))
-      );
-    } else if (collection === 'complaints') {
-      row.append(
-        cell('#' + item.id), cell(hasValue(item.orderId) ? '#' + item.orderId : '—'),
-        cell([el('b', {text: item.type || ''}), el('br'), el('span', {className: 'hint', text: item.details || ''})]),
-        cell(el('span', {className: 'badge badge-orange', text: t(item.status || '')}), {'data-status-cell': ''}),
-        cell(formatDateTime(item)),
-        cell(actionButton('حل الشكوى', 'complaints', item.id, {status: 'تم الحل'}, 'تم الحل', 'تم حل الشكوى', true))
-      );
-    }
-    return row;
-  }
-  function renderAdminTables() {
-    document.querySelectorAll('[data-admin-table]').forEach(function (container) {
-      var collection = container.dataset.adminTable;
-      function run() {
-        window.Dom.loading(container, 2);
-        window.Api.get('/admin/' + collection).then(function (result) {
-          var list = normalizeList(result);
-          window.Dom.clear(container);
-          container.removeAttribute('aria-busy');
-          if (!list.length) { window.Dom.empty(container); return; }
-          var heads = {
-            technicians: ['الاسم', 'التخصص', 'منطقة الخدمة', 'التقييم', 'الحالة', 'إجراءات'],
-            users: ['الاسم', 'الدور', 'الهاتف', 'منطقة الخدمة', 'الحالة', 'إجراءات'],
-            services: ['الخدمة', 'الفئة', 'السعر الأساسي', 'التقييم', 'الطلبات', 'إجراءات'],
-            orders: ['الطلب', 'الخدمة', 'العميل', 'الفني', 'الحالة', 'الإجمالي', 'إجراءات'],
-            complaints: ['الشكوى', 'الطلب', 'النوع', 'الحالة', 'التاريخ', 'إجراءات']
-          }[collection] || ['البيانات'];
-          var table = el('table', {className: 'table'}, [
-            el('caption', {className: 'sr-only', text: t('البيانات')}),
-            el('thead', {}, [el('tr', {}, heads.map(function (head) {
-              return el('th', {attrs: {scope: 'col'}, text: t(head)});
-            }))]),
-            el('tbody', {}, list.map(function (item) { return adminRow(collection, item); }))
-          ]);
-          container.appendChild(el('div', {className: 'table-wrap'}, [table]));
-        }).catch(function (error) {
-          window.Dom.error(container, error.message, run);
-        });
-      }
-      run();
-    });
   }
 
   function missingId(container, message, actions) {
@@ -743,7 +663,7 @@
           ])])
         ]));
         setFormEnabled('invoice-form', true);
-      }, [{href: 'client-orders.html', label: 'طلباتي'}]);
+      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
     document.querySelectorAll('[data-detail="payment-summary"]').forEach(function (container) {
@@ -766,7 +686,7 @@
             ? el('p', {className: 'muted mt-4', text: t('يظهر المبلغ النهائي لطلبك قبل تأكيد الدفع.')}) : null
         ]));
         setFormEnabled('payment-form', true);
-      }, [{href: 'client-orders.html', label: 'طلباتي'}]);
+      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
     document.querySelectorAll('[data-detail="tracking"]').forEach(function (container) {
@@ -830,7 +750,7 @@
           linkButton('support.html?id=' + encodeURIComponent(id), 'طلب مساعدة', false)
         ]));
         container.appendChild(el('article', {className: 'card p-5 sm:p-6'}, children));
-      }, [{href: 'client-orders.html', label: 'طلباتي'}]);
+      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
     document.querySelectorAll('[data-detail="rating-context"]').forEach(function (container) {
@@ -847,7 +767,7 @@
           el('p', {className: 'muted mt-1', text: [order.service || '', t('رقم الطلب') + ' #' + (order.id || id)].filter(Boolean).join(' · ')})
         ]));
         setFormEnabled('rating-form', true);
-      }, [{href: 'client-orders.html', label: 'طلباتي'}]);
+      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
     document.querySelectorAll('[data-detail="task"]').forEach(function (container) {
@@ -925,7 +845,7 @@
         });
         container.appendChild(box);
         setFormEnabled('chat-form', true);
-      }, [{href: 'client-orders.html', label: 'طلباتي'}]);
+      }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
   }
 
@@ -995,56 +915,6 @@
           el('b', {text: t('إجمالي أرباح هذا الشهر')}),
           el('b', {className: 'text-brand-700 text-xl', text: window.UI.money(data.monthTotal)})
         ]);
-      });
-    });
-    document.querySelectorAll('[data-summary="admin-dashboard"]').forEach(function (container) {
-      renderSummary(container, '/admin/dashboard', function (data) {
-        var children = [metricCards([
-          ['إجمالي المستخدمين', data.totalUsers, 'ri-group-line'],
-          ['فنيون معتمدون', data.verifiedTechnicians, 'ri-user-settings-line'],
-          ['طلبات اليوم', data.todayOrders, 'ri-file-list-3-line'],
-          ['إيرادات الشهر', moneyIfPresent(data.monthRevenue), 'ri-money-dollar-circle-line']
-        ])];
-        if (Array.isArray(data.tasks) && data.tasks.length) {
-          children.push(el('section', {className: 'card p-5 sm:p-6 mt-6'}, [
-            el('h2', {className: 'font-bold text-lg text-slate-900', text: t('مهام تحتاج إجراء')}),
-            el('ul', {className: 'space-y-3 mt-4'}, data.tasks.map(function (task) {
-              return el('li', {className: 'flex flex-wrap justify-between gap-3 border-b border-slate-100 pb-3'}, [
-                el('span', {text: task.title || String(task)}),
-                hasValue(task.count) ? el('b', {className: 'text-brand-700', text: String(task.count)}) : null
-              ]);
-            }))
-          ]));
-        }
-        return el('div', {}, children);
-      });
-    });
-    document.querySelectorAll('[data-summary="admin-reports"]').forEach(function (container) {
-      renderSummary(container, '/admin/reports', function (data) {
-        var children = [metricCards([
-          ['طلبات مكتملة', data.completedOrders, 'ri-checkbox-circle-line'],
-          ['إجمالي المدفوعات', moneyIfPresent(data.totalPayments), 'ri-bank-card-line'],
-          ['متوسط التقييم', data.averageRating, 'ri-star-line'],
-          ['شكاوى محلولة', hasValue(data.resolvedComplaintsRate) ? data.resolvedComplaintsRate + '%' : data.resolvedComplaints, 'ri-shield-check-line']
-        ])];
-        function breakdown(title, values) {
-          if (!values || typeof values !== 'object' || !Object.keys(values).length) return null;
-          return el('article', {className: 'card p-5 sm:p-6'}, [
-            el('h2', {className: 'font-bold text-lg text-slate-900', text: t(title)}),
-            el('dl', {className: 'space-y-3 mt-4'}, Object.keys(values).map(function (key) {
-              return el('div', {className: 'flex justify-between gap-4 border-b border-slate-100 pb-2'}, [
-                el('dt', {text: canonicalLabel(key)}),
-                el('dd', {className: 'font-bold text-slate-900', text: String(values[key])})
-              ]);
-            }))
-          ]);
-        }
-        var byCategory = breakdown('الطلبات حسب التخصص', data.ordersByCategory);
-        var byStatus = breakdown('حالات الطلبات', data.ordersByStatus);
-        if (byCategory || byStatus) {
-          children.push(el('div', {className: 'grid lg:grid-cols-2 gap-6 mt-6'}, [byCategory, byStatus]));
-        }
-        return el('div', {}, children);
       });
     });
   }
@@ -1195,6 +1065,15 @@
     });
   }
   function initStaticControllers() {
+    var sessionUser = window.Auth ? window.Auth.currentUser() : null;
+    var clientGreeting = document.getElementById('client-greeting');
+    if (clientGreeting && sessionUser && (sessionUser.name || sessionUser.fullName)) {
+      clientGreeting.textContent = t('أهلًا') + '، ' + (sessionUser.name || sessionUser.fullName);
+    }
+    var technicianGreeting = document.getElementById('technician-greeting');
+    if (technicianGreeting && sessionUser && (sessionUser.name || sessionUser.fullName)) {
+      technicianGreeting.textContent = t('أهلًا') + '، ' + (sessionUser.name || sessionUser.fullName);
+    }
     document.querySelectorAll('[data-query-id]').forEach(function (field) {
       field.value = query('id') || query('orderId');
     });
@@ -1202,14 +1081,14 @@
       var id = query('id') || query('orderId');
       link.href = link.dataset.queryLink + (id ? '?id=' + encodeURIComponent(id) : '');
     });
-    var heroSearch = document.getElementById('hero-search-form');
+    var heroSearch = document.getElementById('client-search-form') || document.getElementById('hero-search-form');
     if (heroSearch && !heroSearch.dataset.ready) {
       heroSearch.dataset.ready = 'true';
       heroSearch.addEventListener('submit', function (event) {
         event.preventDefault();
         var params = new URLSearchParams();
-        var text = document.getElementById('hero-query').value.trim();
-        var location = document.getElementById('hero-location').value;
+        var text = (document.getElementById('client-query') || document.getElementById('hero-query')).value.trim();
+        var location = (document.getElementById('client-location') || document.getElementById('hero-location')).value;
         if (text) params.set('q', text);
         if (location) params.set('location', location);
         location.href = 'services.html' + (params.toString() ? '?' + params.toString() : '');
@@ -1283,8 +1162,6 @@
     renderDynamic();
     renderBookingSummary();
   });
-  document.addEventListener('admin-service-added', renderAdminTables);
-  document.addEventListener('admin-data-updated', renderAdminTables);
   document.addEventListener('notifications-updated', renderDynamic);
   document.addEventListener('order-updated', renderDynamic);
 })();

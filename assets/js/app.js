@@ -176,21 +176,32 @@
     window.Dom.setBusy(button, true, 'جاري الإرسال...');
     window.Api.request(endpoint, {method: method, body: requestBody(form)}).then(function (result) {
       result = result || {};
-      if (form.id === 'login-form') {
-        var user = result.user || (result.data && result.data.user);
-        var token = result.token || result.accessToken || (result.data && result.data.token);
-        if (!token || !user || !user.role) {
-          throw new Error('تعذر تسجيل الدخول حاليًا. حاول مرة أخرى لاحقًا.');
-        }
-        localStorage.setItem(window.APP_CONFIG.TOKEN_KEY, token);
-        localStorage.setItem(window.APP_CONFIG.USER_KEY, JSON.stringify(user));
-      }
-      window.UI.toast(form.dataset.success || result.message || 'تم بنجاح');
+      var isAuthForm = form.id === 'login-form' ||
+        form.id === 'register-client-form' || form.id === 'register-technician-form';
       var redirect = '';
-      if (form.id === 'login-form') {
-        var role = String(JSON.parse(localStorage.getItem(window.APP_CONFIG.USER_KEY) || '{}').role || '').toLowerCase();
-        redirect = role === 'admin' ? 'admin-dashboard.html' :
-          (role === 'technician' ? 'technician-home.html' : 'client-orders.html');
+      if (isAuthForm) {
+        var payload = result.data && typeof result.data === 'object' ? result.data : result;
+        var user = payload.user || result.user;
+        var token = payload.token || payload.accessToken || result.token || result.accessToken;
+        var role = user ? window.Auth.normalizeRole(user.role) : '';
+        if (user && String(user.role || '').trim().toLowerCase() === 'admin') {
+          window.Auth.clearSession();
+          throw new Error('حساب الإدارة لا يدخل من هنا. استخدم لوحة الإدارة المنفصلة.');
+        }
+        if (token && user && role) {
+          if (!window.Auth.saveSession(token, user)) {
+            throw new Error('تعذر تسجيل الدخول حاليًا. حاول مرة أخرى لاحقًا.');
+          }
+          redirect = window.Auth.safeNext(query('next'), role) || window.Auth.roleHome(role);
+        } else if (form.id === 'login-form') {
+          window.Auth.clearSession();
+          throw new Error('تعذر تسجيل الدخول حاليًا. حاول مرة أخرى لاحقًا.');
+        } else {
+          /* Registration without a token (for example a technician
+             awaiting approval) goes to sign-in, never a fake session. */
+          window.Auth.clearSession();
+          redirect = 'login.html';
+        }
       } else if (form.id === 'location-form') {
         redirect = 'booking.html?location=' + encodeURIComponent(data.locationId || '');
       } else if (form.dataset.redirectTemplate) {
@@ -198,6 +209,7 @@
       } else if (form.dataset.redirect) {
         redirect = form.dataset.redirect;
       }
+      window.UI.toast(form.dataset.success || result.message || 'تم بنجاح');
       document.dispatchEvent(new CustomEvent('api-form-success', {detail: {form: form, data: data, result: result}}));
       if (form.dataset.reset !== undefined) form.reset();
       if (redirect) setTimeout(function () { location.href = redirect; }, 650);
@@ -250,8 +262,7 @@
         danger: true,
         onConfirm: function () {
           var finish = function () {
-            localStorage.removeItem(window.APP_CONFIG.TOKEN_KEY);
-            localStorage.removeItem(window.APP_CONFIG.USER_KEY);
+            window.Auth.clearSession();
             window.UI.toast('تم تسجيل الخروج');
             setTimeout(function () { location.href = 'index.html'; }, 500);
           };
@@ -313,59 +324,6 @@
         }
       });
     }
-    if (action === 'admin-action') {
-      var payload = {};
-      try { payload = JSON.parse(actionNode.dataset.payload || '{}'); } catch (error) { payload = {}; }
-      runAction(actionNode, window.Api.patch('/admin/' + actionNode.dataset.collection + '/' + encodeURIComponent(actionNode.dataset.id), payload), function () {
-        window.UI.toast(actionNode.dataset.message || 'تم تنفيذ الإجراء');
-        document.dispatchEvent(new CustomEvent('admin-data-updated'));
-      });
-    }
-    if (action === 'admin-export') {
-      runAction(actionNode, window.Api.get('/admin/reports/export'), function (result) {
-        if (result && result.downloadUrl) window.open(result.downloadUrl, '_blank', 'noopener,noreferrer');
-        else window.UI.toast('تم تجهيز التقرير بنجاح.');
-      });
-    }
-    if (action === 'add-service') {
-      var categories = ['سباكة', 'كهرباء', 'تكييف', 'نجارة', 'أجهزة منزلية', 'دهانات', 'تنظيف'];
-      var categorySelect = el('select', {className: 'input', attrs: {id: 'new-service-category', name: 'category', required: true, autocomplete: 'off'}},
-        [el('option', {attrs: {value: ''}, text: t('اختر...')})].concat(categories.map(function (category) {
-          return el('option', {attrs: {value: category}, text: t(category)});
-        })));
-      var form = el('form', {className: 'grid gap-4', attrs: {novalidate: true}}, [
-        el('div', {}, [
-          el('label', {className: 'label', attrs: {for: 'new-service-name'}, text: t('اسم الخدمة')}),
-          el('input', {className: 'input', attrs: {id: 'new-service-name', name: 'serviceName', required: true, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false'}})
-        ]),
-        el('div', {}, [
-          el('label', {className: 'label', attrs: {for: 'new-service-category'}, text: t('الفئة')}),
-          categorySelect
-        ]),
-        el('div', {}, [
-          el('label', {className: 'label', attrs: {for: 'new-service-price'}, text: t('السعر الأساسي (ج.م)')}),
-          el('input', {className: 'input', attrs: {id: 'new-service-price', name: 'basePrice', type: 'number', min: '0', required: true}})
-        ]),
-        el('div', {}, [
-          el('label', {className: 'label', attrs: {for: 'new-service-description'}, text: t('وصف الخدمة')}),
-          el('textarea', {className: 'input', attrs: {id: 'new-service-description', name: 'desc', rows: '3'}})
-        ])
-      ]);
-      window.UI.openModal({
-        title: 'إضافة خدمة جديدة',
-        body: form,
-        confirmText: 'حفظ الخدمة',
-        onConfirm: function () {
-          if (!validate(form)) return Promise.reject(new Error(t('من فضلك أكمل الحقول المطلوبة بشكل صحيح')));
-          var data = formData(form);
-          data.basePrice = Number(data.basePrice || 0);
-          return window.Api.post('/admin/services', data).then(function () {
-            window.UI.toast('تمت إضافة الخدمة بنجاح');
-            document.dispatchEvent(new CustomEvent('admin-service-added'));
-          });
-        }
-      });
-    }
     if (action === 'print') window.print();
     if (action === 'copy-code') {
       var code = actionNode.dataset.code || '';
@@ -421,7 +379,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     /* Search/filter fields never offer browser-history suggestions. */
-    document.querySelectorAll('input[type="search"], [data-search-target], [data-location-search], #hero-query').forEach(function (input) {
+    document.querySelectorAll('input[type="search"], [data-search-target], [data-location-search], #client-query').forEach(function (input) {
       input.setAttribute('autocomplete', 'off');
       input.setAttribute('autocorrect', 'off');
       input.setAttribute('autocapitalize', 'off');

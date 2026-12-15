@@ -64,6 +64,15 @@
         var data = null;
         try { data = text ? JSON.parse(text) : null; } catch (error) { data = text || null; }
         if (!response.ok) {
+          if (response.status === 401 && window.Auth &&
+              path.indexOf('/auth/login') !== 0 && path.indexOf('/auth/register') !== 0) {
+            var page = window.location.pathname.split('/').pop() || 'index.html';
+            var wasAuthenticated = Boolean(window.Auth.currentUser());
+            window.Auth.clearSession();
+            if (wasAuthenticated && window.Auth.accessFor(page) !== 'public') {
+              window.location.replace(window.Auth.loginUrl(page + window.location.search));
+            }
+          }
           var message = data && typeof data === 'object' ? (data.message || data.error) : null;
           var requestError = new Error(message || 'حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.');
           requestError.status = response.status;

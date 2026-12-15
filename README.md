@@ -2,7 +2,7 @@
 
 ## صلح بيتك بضغطة
 
-مشروع ويب فرونت إند لمنصة خدمات صيانة منزلية في المنصورة ومدن ومراكز **محافظة الدقهلية**، مبني بـ **HTML + CSS + JavaScript + Tailwind CSS** دون Framework وبأسلوب Modules واضحة المسؤوليات. يدعم العربية RTL والإنجليزية LTR، ومتجاوب مع الموبايل والديسكتوب، ويضم **47 صفحة** للعميل والفني والإدارة.
+مشروع ويب فرونت إند لمنصة خدمات صيانة منزلية في المنصورة ومدن ومراكز **محافظة الدقهلية**، مبني بـ **HTML + CSS + JavaScript + Tailwind CSS** دون Framework وبأسلوب Modules واضحة المسؤوليات. يدعم العربية RTL والإنجليزية LTR، ومتجاوب مع الموبايل والديسكتوب، ويضم **41 صفحة**: صفحات عامة للزائر، وصفحات عميل، وصفحات فني. لوحة الإدارة تطبيق منفصل تمامًا ولا توجد أي صفحة أو رابط إدارة في هذا الموقع.
 
 > **مهم:** لا توجد بيانات محلية بديلة في الواجهة. الخدمات والفنيون والطلبات والأسعار والتقييمات والإشعارات والمحادثات والفواتير والأرباح والإحصائيات تأتي من الباك إند فقط. `API_BASE_URL` مضبوط افتراضيًا على المسار النسبي `api`، فتعمل الواجهة دون أي تعديل عندما يُنشر الباك إند على نفس النطاق/المسار. عند عدم توفر الباك إند تعرض المناطق الديناميكية حالات Empty/Error عامة مرتبة، وتعرض النماذج رسالة خطأ عند الإرسال دون إنشاء بيانات وهمية.
 
@@ -49,7 +49,9 @@ API_BASE_URL: 'api',
 }
 ```
 
-أدوار التسجيل المرسلة: `Customer` و`Technician` بالضبط، ودور الإدارة الراجع من السيرفر `Admin`. لا تختار الواجهة الدور محليًا؛ تستخدم الدور الراجع من الباك إند لتحديد صفحة البداية.
+أدوار التسجيل المرسلة: `Customer` و`Technician` بالضبط. لا تختار الواجهة الدور محليًا؛ تستخدم الدور الراجع من الباك إند لتحديد صفحة البداية: `Customer` إلى `client-home.html` و`Technician` إلى `technician-home.html`. إذا رد الباك إند بدور `Admin` ترفض الواجهة الدخول وتمسح الجلسة؛ حساب الإدارة يدخل من الداشبورد المنفصلة فقط.
+
+إذا رد التسجيل بتوكن ومستخدم صالحين تُحفظ الجلسة ويدخل المستخدم رئيسية دوره مباشرة. إذا لم يرد توكن — مثل فني بانتظار الاعتماد — ينتقل إلى تسجيل الدخول دون إنشاء جلسة وهمية.
 
 راجع `docs/API.md` لقائمة الـ endpoints والحقول المتوقعة.
 
@@ -61,7 +63,7 @@ API_BASE_URL: 'api',
 assets/js/locations.js
 ```
 
-يحتوي الملف على **44 مكانًا** في أربع مجموعات، ولكل مكان `id/slug` ثابت واسم عربي واسم إنجليزي ومجموعة ومحافظة. تُستخدم القائمة نفسها في بحث الرئيسية، فلاتر الخدمات والفنيين والطلبات القريبة، الحجز، صفحة تحديد الموقع، تسجيل العميل والفني، الملف الشخصي، الإعدادات، وإعدادات الفني ومناطق عمله.
+يحتوي الملف على **44 مكانًا** في أربع مجموعات، ولكل مكان `id/slug` ثابت واسم عربي واسم إنجليزي ومجموعة ومحافظة. تُستخدم القائمة نفسها داخل حساب العميل في بحث رئيسية العميل وفلاتر الخدمات والفنيين، وفي الطلبات القريبة للفني، الحجز، صفحة تحديد الموقع، تسجيل العميل والفني، الملف الشخصي، الإعدادات، وإعدادات الفني ومناطق عمله.
 
 ### حي غرب المنصورة
 
@@ -94,19 +96,21 @@ assets/js/locations.js
 
 - لا يوجد أي شريط علوي فوق النافبار.
 - اللوجو واسم البراند في الهيدر والفوتر عناصر ثابتة غير قابلة للضغط أو التركيز؛ رابط **الرئيسية** هو وسيلة العودة.
-- زر **«حمّل البرنامج الآن»** موجود في النافبار وقائمة الموبايل والفوتر وقسم التطبيق بالرئيسية، ويذهب إلى `download-app.html`.
+- زر **«حمّل البرنامج الآن»** موجود في النافبار وقائمة الموبايل والفوتر، ويذهب إلى `download-app.html`.
 - رابط **«انضم كفني»** يذهب دائمًا إلى `register-technician.html`.
 - أزرار **تحميل APK** و**Google Play** و**App Store** ظاهرة دائمًا في أول صفحة التحميل على الهاتف والديسكتوب. روابطها تُضبط في `assets/js/config.js` عبر `APK_DOWNLOAD_URL` و`GOOGLE_PLAY_URL` و`APP_STORE_URL`؛ وعند غياب رابط تظهر رسالة للمستخدم بدل زر ميت.
 
 ## المعمارية وترتيب تحميل JavaScript
 
 ```text
+auth.js (في head كحارس مبكر قبل عرض المحتوى)
 tailwind-config.js
 config.js -> i18n.js -> locations.js -> api.js -> realtime.js -> dom.js -> ui.js -> app.js -> pages.js
 ```
 
 | الملف | المسؤولية |
 |---|---|
+| `assets/js/auth.js` | الجلسة وتصنيف الصفحات وحارس الدور المبكر و`next` الآمن |
 | `assets/js/tailwind-config.js` | ألوان Tailwind وخطوط Cairo/Inter |
 | `assets/js/config.js` | رابط API والشعار والعملة ومفاتيح الجلسة وروابط التحميل وSignalR Hub |
 | `assets/js/i18n.js` | قاموس الترجمة وتبديل اللغة والاتجاه والحفظ |
@@ -142,11 +146,12 @@ config.js -> i18n.js -> locations.js -> api.js -> realtime.js -> dom.js -> ui.js
 ```text
 click-fanni-frontend/
 ├── index.html
-├── *.html                    # 47 صفحة
+├── *.html                    # 41 صفحة
 ├── assets/
 │   ├── css/styles.css
 │   ├── js/logo-data.js
 │   └── js/
+│       ├── auth.js
 │       ├── tailwind-config.js
 │       ├── config.js
 │       ├── i18n.js
@@ -163,23 +168,33 @@ click-fanni-frontend/
 └── README.md
 ```
 
-## قائمة الصفحات
+## خريطة الرحلات وتصنيف الصفحات
 
-### العامة والحساب
+### زائر — صفحات عامة فقط
 
-`index.html`، `account-type.html`، `login.html`، `forgot-password.html`، `register-client.html`، `register-technician.html`، `services.html`، `service-details.html`، `technicians.html`، `technician-profile.html`، `about.html`، `faq.html`، `contact.html`، `terms.html`، `privacy.html`، `404.html`، `download-app.html`
+`index.html`، `account-type.html`، `register-client.html`، `register-technician.html`، `login.html`، `forgot-password.html`، `download-app.html`، `about.html`، `faq.html`، `contact.html`، `terms.html`، `privacy.html`، `404.html`
 
-### العميل
+الصفحة العامة بسيطة: هوية وشعار وعبارات «دفع مرن، متابعة مستمرة، أمان» واختيار «أنا عميل / أنا فني» وتسجيل دخول وتحميل البرنامج. لا بحث خدمات ولا تصنيفات ولا فنيون ولا طلب مباشر قبل الحساب.
 
-`booking.html`، `location.html`، `client-orders.html`، `client-order-details.html`، `tracking.html`، `payment.html`، `invoice.html`، `notifications.html`، `rating.html`، `support.html`، `chat.html`، `profile.html`، `settings.html`
+### عميل — بعد تسجيل الدخول فقط
 
-### الفني
+`client-home.html`، `services.html`، `service-details.html`، `technicians.html`، `technician-profile.html`، `booking.html`، `location.html`، `payment.html`، `invoice.html`، `tracking.html`، `rating.html`، `client-orders.html`، `client-order-details.html`، `support.html`
+
+الرحلة: `client-home` ← الخدمات أو الفنيون ← الحجز ← الموقع ← الدفع ← الفاتورة ← متابعة الحالة ← المحادثة/التقييم/الشكوى.
+
+### فني — بعد تسجيل الدخول فقط
 
 `technician-home.html`، `nearby-orders.html`، `technician-order-details.html`، `task-execution.html`، `schedule.html`، `orders-history.html`، `technician-earnings.html`، `transactions.html`، `technician-stats.html`، `technician-settings.html`
 
-### الإدارة
+الرحلة: `technician-home` ← الطلبات القريبة ← تفاصيل الطلب ← قبول/رفض ← تنفيذ المهمة ← الفاتورة/الأرباح، مع المواعيد والتاريخ والمعاملات والإحصائيات.
 
-`admin-dashboard.html`، `admin-technicians.html`، `admin-users.html`، `admin-services.html`، `admin-orders.html`، `admin-complaints.html`، `admin-reports.html`
+### مشتركة بعد الدخول
+
+`chat.html`، `notifications.html`، `profile.html`، `settings.html` — تظهر روابطها وسياقها حسب دور العميل أو الفني، ولا تفتح للزائر.
+
+حارس `assets/js/auth.js` يعمل في `head` قبل عرض المحتوى المحمي: الزائر يُحوّل إلى `login.html?next=...`، وصاحب الدور الخاطئ إلى رئيسية دوره، وحساب `Admin` أو الدور غير المعروف تُمسح جلسته. قيمة `next` لا تُقبل إلا كمسار داخلي مناسب للدور. عند رد API بـ401 تُمسح الجلسة ويعود المستخدم لتسجيل الدخول.
+
+> حماية الفرونت هنا للتجربة والتنقل فقط. الحماية الحقيقية يجب أن تكون JWT وRBAC في الباك إند على كل endpoint، مع التحقق من ملكية الطلبات والبيانات.
 
 ## حالات الطلب والدفع
 
@@ -203,3 +218,11 @@ click-fanni-frontend/
 - الحجز من فني محدد يستخدم `booking.html?technicianId=<id>`، وpayload إنشاء الطلب يحتوي `TechnicianId` برقم الفني أو `null` في الحجز المباشر.
 - صفحة `tracking.html` تعرض Timeline لحالات الطلب فقط، وليست خريطة GPS.
 - الشات والإشعارات اللحظية مهيأة لأحداث SignalR باسم `ReceiveMessage` و`ReceiveNotification`، وتنتظر رابط Hub الرسمي في `SIGNALR_HUB_URL`.
+
+## لوحة الإدارة المنفصلة — نصائح للفريق
+
+- الداشبورد تطبيق أو موقع منفصل على نطاق/مسار مستقل، يستخدم نفس الباك إند وقاعدة البيانات، ولا يُربط بروابط من موقع العميل والفني.
+- دور `Admin` يُمنح ويُتحقق منه في الخادم فقط، مع RBAC لكل endpoint إداري ورفض أي توكن عميل/فني.
+- وظائف مقترحة: اعتماد/رفض الفنيين ومراجعة `idCardImage`، إدارة المستخدمين والخدمات والتخصصات والمناطق الـ44، مراقبة الطلبات والشكاوى، المدفوعات والسحوبات، التقارير، وإعدادات المنصة.
+- فعّلوا 2FA لحسابات الإدارة، وسجل تدقيق Audit Log لكل إجراء حساس، وحدود معدل Rate Limit، وCORS مقيدًا بنطاق الداشبورد فقط.
+- لا تعرضوا روابط أو أسماء مسارات الإدارة في واجهة العميل والفني، ولا تعتمدوا على إخفاء الروابط كحماية.

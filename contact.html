@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/auth.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="assets/js/tailwind-config.js"></script>
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -21,9 +22,9 @@
 <div class="grid lg:grid-cols-3 gap-6">
 <aside class="card p-5 sm:p-6 h-fit"><h2 class="font-bold text-xl text-slate-900">نطاق الخدمة</h2>
 <p class="muted mt-3">نخدم المنصورة ومدن ومراكز محافظة الدقهلية.</p>
-<a class="btn btn-outline mt-5 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="location.html">اختر منطقتك</a>
-<div class="border-t border-slate-200/80 mt-6 pt-5"><h3 class="font-bold text-slate-900">قبل الإرسال</h3><p class="muted mt-2">إذا كانت رسالتك عن طلب موجود، استخدم صفحة الشكاوى والدعم واختر الطلب المرتبط.</p>
-<a class="font-bold text-brand-700 inline-flex items-center gap-2 mt-3 transition-all duration-200 ease-out" href="support.html">الشكاوى والدعم <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div></aside>
+<a class="btn btn-outline mt-5 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="account-type.html">إنشاء حساب</a>
+<div class="border-t border-slate-200/80 mt-6 pt-5"><h3 class="font-bold text-slate-900">قبل الإرسال</h3><p class="muted mt-2">إذا كانت رسالتك عن طلب موجود، سجّل دخولك أولًا ثم استخدم الشكاوى والدعم من حسابك واختر الطلب المرتبط.</p>
+<a class="font-bold text-brand-700 inline-flex items-center gap-2 mt-3 transition-all duration-200 ease-out" href="login.html">تسجيل الدخول <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div></aside>
 <form class="card p-5 sm:p-6 lg:col-span-2" data-api-form data-endpoint="/contact" data-method="POST" data-success="تم إرسال رسالتك بنجاح">
 <div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="name">الاسم</label><input class="input" id="name" name="name" type="text" placeholder="أدخل اسمك" required autocomplete="name" aria-label="أدخل اسمك"></div>

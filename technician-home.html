@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/auth.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="assets/js/tailwind-config.js"></script>
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -27,9 +28,21 @@
 <nav class="grid grid-cols-2 lg:grid-cols-4 gap-6" aria-label="روابط الفني">
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="nearby-orders.html"><span class="icon-box mx-auto"><i class="ri-map-pin-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الطلبات القريبة</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="schedule.html"><span class="icon-box mx-auto"><i class="ri-calendar-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">جدول المواعيد</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="orders-history.html"><span class="icon-box mx-auto"><i class="ri-history-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">تاريخ الطلبات</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technician-earnings.html"><span class="icon-box mx-auto"><i class="ri-wallet-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الأرباح</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="transactions.html"><span class="icon-box mx-auto"><i class="ri-exchange-funds-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">المعاملات</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technician-stats.html"><span class="icon-box mx-auto"><i class="ri-bar-chart-box-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإحصائيات</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="chat.html"><span class="icon-box mx-auto"><i class="ri-chat-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">المحادثة</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="notifications.html"><span class="icon-box mx-auto"><i class="ri-notification-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإشعارات</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technician-settings.html"><span class="icon-box mx-auto"><i class="ri-user-settings-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">ملف وإعدادات الفني</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="profile.html"><span class="icon-box mx-auto"><i class="ri-user-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">حسابي</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="settings.html"><span class="icon-box mx-auto"><i class="ri-settings-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإعدادات</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="download-app.html"><span class="icon-box mx-auto"><i class="ri-download-cloud-2-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">حمّل البرنامج الآن</b></a>
 </nav>
+<section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">مواعيدك القادمة</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="schedule.html">كل المواعيد</a></div>
+<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="appointments"></div></section>
+<section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">أرباحك</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="technician-earnings.html">تفاصيل الأرباح</a></div>
+<div data-summary="earnings"></div></section>
 <section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">أحدث الطلبات</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="nearby-orders.html">عرض الكل</a></div>
 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="nearby-orders"></div></section>
 </div></section></main>

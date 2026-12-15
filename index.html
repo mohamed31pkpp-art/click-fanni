@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/auth.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="assets/js/tailwind-config.js"></script>
 <link rel="stylesheet" href="assets/css/styles.css">
@@ -22,60 +23,38 @@
 <section class="hero-wave text-white">
  <div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-12 lg:py-16 grid hero-grid gap-10 items-center">
   <div class="min-w-0">
-   <span class="badge badge-orange"><i class="ri-home-5-line text-slate-500" aria-hidden="true"></i>  صلح بيتك بضغطة</span>
-   <h1 class="hero-title font-bold leading-tight mt-6">خدمات صيانة منزلية<br><span class="text-blue-100">داخل محافظة الدقهلية</span></h1>
-   <p class="text-blue-100 text-lg leading-relaxed mt-4">اختر الخدمة ومنطقتك، ثم تابع الطلب والدفع والتقييم من مكان واحد.</p>
-   <form id="hero-search-form" autocomplete="off" class="bg-white rounded-3xl md:rounded-full p-2 flex flex-col md:flex-row gap-2 mt-7 shadow-sm">
-     <input id="hero-query" name="serviceQuery" class="flex-1 min-w-0 px-4 py-3 rounded-full outline-none text-slate-800" placeholder="ابحث عن خدمة..." aria-label="ابحث عن خدمة..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-     <select id="hero-location" name="locationQuery" class="location-select w-full md:w-auto px-4 py-3 rounded-full outline-none text-slate-700 bg-slate-50 md:max-w-64 min-w-0" autocomplete="off" data-location-select data-include-all="true" data-all-label="كل المناطق" aria-label="منطقة الخدمة"></select>
-     <button class="btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit"><i class="ri-search-line text-white" aria-hidden="true"></i>  ابحث</button>
-   </form>
-   <div class="flex flex-wrap gap-3 mt-6 text-sm"><span class="badge"><i class="ri-wallet-3-line text-slate-500" aria-hidden="true"></i>  دفع مرن</span><span class="badge"><i class="ri-route-line text-slate-500" aria-hidden="true"></i>  متابعة مستمرة</span><span class="badge"><i class="ri-shield-check-line text-slate-500" aria-hidden="true"></i>  أمان</span></div>
+   <span class="badge badge-orange"><i class="ri-home-5-line text-slate-500" aria-hidden="true"></i> صلح بيتك بضغطة</span>
+   <h1 class="hero-title font-bold leading-tight mt-6">كليك فني<br><span class="text-blue-100">Click Fanni</span></h1>
+   <p class="text-blue-100 text-lg leading-relaxed mt-4 max-w-xl">منصة صيانة منزلية داخل محافظة الدقهلية. أنشئ حسابك كعميل لطلب الصيانة، أو كفني لاستقبال الطلبات.</p>
+   <div class="grid sm:grid-cols-2 gap-3 mt-7 max-w-xl">
+    <a href="register-client.html" class="btn btn-primary min-h-14 text-lg transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]"><i class="ri-home-5-line text-white" aria-hidden="true"></i> أنا عميل</a>
+    <a href="register-technician.html" class="btn btn-outline min-h-14 text-lg !bg-white transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]"><i class="ri-user-settings-line text-slate-500" aria-hidden="true"></i> أنا فني</a>
+   </div>
+   <div class="flex flex-wrap gap-3 mt-4">
+    <a href="login.html" class="btn btn-outline !bg-transparent !text-white !border-white/60 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">تسجيل الدخول</a>
+    <a href="download-app.html" class="btn btn-outline !bg-transparent !text-white !border-white/60 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]"><i class="ri-download-cloud-2-line text-white" aria-hidden="true"></i> حمّل البرنامج الآن</a>
+   </div>
+   <div class="flex flex-wrap gap-3 mt-6 text-sm"><span class="badge"><i class="ri-wallet-3-line text-slate-500" aria-hidden="true"></i> دفع مرن</span><span class="badge"><i class="ri-route-line text-slate-500" aria-hidden="true"></i> متابعة مستمرة</span><span class="badge"><i class="ri-shield-check-line text-slate-500" aria-hidden="true"></i> أمان</span></div>
   </div>
   <div class="relative mx-auto w-full max-w-md">
-    <div class="card p-5 sm:p-6 rounded-2xl text-slate-800">
-      <div class="flex items-center gap-6"><img data-logo-image src="data:," class="w-20 h-20 aspect-square rounded-2xl object-cover" alt="شعار كليك فني"><div><b class="text-2xl text-slate-900">كليك فني</b><p class="font-bold text-brand-600">Click Fanni</p><p class="muted">صلح بيتك بضغطة</p></div></div>
-      <div class="grid grid-cols-3 gap-3 mt-6 text-center">
-        <div class="bg-brand-50 rounded-2xl p-3"><i class="ri-wallet-3-line text-brand-700 text-xl" aria-hidden="true"></i><span class="hint block mt-1">دفع مرن</span></div>
-        <div class="bg-blue-50 rounded-2xl p-3"><i class="ri-route-line text-brand-700 text-xl" aria-hidden="true"></i><span class="hint block mt-1">متابعة مستمرة</span></div>
-        <div class="bg-emerald-50 rounded-2xl p-3"><i class="ri-shield-check-line text-emerald-700 text-xl" aria-hidden="true"></i><span class="hint block mt-1">أمان</span></div>
-      </div>
-      <a href="booking.html" class="btn btn-primary w-full mt-6 text-lg transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">اطلب صيانة الآن <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a>
+    <div class="card p-5 sm:p-6 rounded-2xl text-slate-800 text-center">
+      <img data-logo-image src="data:," class="w-28 h-28 aspect-square rounded-3xl object-cover mx-auto" alt="شعار كليك فني">
+      <b class="block text-3xl text-slate-900 mt-5">كليك فني</b>
+      <p class="font-bold text-brand-600 mt-1">Click Fanni</p>
+      <p class="muted mt-2">صلح بيتك بضغطة</p>
+      <a href="account-type.html" class="btn btn-primary w-full mt-6 text-lg transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">إنشاء حساب <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a>
     </div>
   </div>
  </div>
 </section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
- <div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">اختر نوع الخدمة</h2><p class="muted mt-1">كل خدمات بيتك في مكان واحد</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="services.html">عرض الكل <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div>
- <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
-  <a href="services.html?category=سباكة" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-tools-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">سباكة</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=كهرباء" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-flashlight-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">كهرباء</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=تكييف" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-snowy-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">تكييف</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=نجارة" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-hammer-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">نجارة</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=أجهزة منزلية" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-settings-3-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">أجهزة منزلية</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=دهانات" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-paint-brush-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">دهانات</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html?category=تنظيف" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-brush-2-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">تنظيف</b><span class="hint">اختر الخدمة</span></a>
-  <a href="services.html" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-apps-2-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">كل الخدمات</b><span class="hint">تصفح الخدمات</span></a>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pb-4">
+ <h2 class="section-title text-center">ابدأ في ثلاث خطوات</h2>
+ <div class="grid md:grid-cols-3 gap-6 mt-7">
+  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-user-add-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">أنشئ حسابك</b><p class="muted leading-relaxed mt-2">اختر حساب عميل أو حساب فني.</p></div>
+  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-login-circle-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">سجّل دخولك</b><p class="muted leading-relaxed mt-2">ادخل إلى صفحتك الرئيسية الخاصة بدورك.</p></div>
+  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-tools-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">اطلب أو استقبل</b><p class="muted leading-relaxed mt-2">اطلب الصيانة كعميل، أو فعّل توافرك كفني.</p></div>
  </div>
 </section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
- <h2 class="section-title text-center">كيف يعمل كليك فني؟</h2>
- <div class="grid md:grid-cols-4 gap-6 mt-7">
-  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-tools-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">اختر الخدمة</b><p class="muted leading-relaxed mt-2">حدد نوع الصيانة واكتب وصف العطل وأرفق صورة إن أمكن.</p></div>
-  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-map-pin-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">حدد المكان والموعد</b><p class="muted leading-relaxed mt-2">اختر منطقة الخدمة من القائمة، ثم اكتب العنوان التفصيلي والوقت المناسب.</p></div>
-  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-user-settings-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">راجع الفني والطلب</b><p class="muted leading-relaxed mt-2">تابع حالة طلبك وبيانات الفني بعد قبول الطلب.</p></div>
-  <div class="card p-6 text-center"><span class="icon-box mx-auto"><i class="ri-star-line text-brand-600" aria-hidden="true"></i></span><b class="block text-lg text-slate-900 mt-4">ادفع وقيّم</b><p class="muted leading-relaxed mt-2">ادفع نقدًا أو إلكترونيًا، ثم قيّم الخدمة بعد اكتمالها.</p></div>
- </div>
-</section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"><div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">خدمات من المنصة</h2><p class="muted">اختر من خدمات الصيانة المتاحة واطلبها في دقائق.</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="services.html">كل الخدمات <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div><div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" data-render="featured-services"></div></section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"><div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">فنيون على المنصة</h2><p class="muted">تعرّف على فنيين معتمدين في منطقتك واختر الأنسب لك.</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="technicians.html">كل الفنيين <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div><div class="grid md:grid-cols-3 gap-6" data-render="featured-technicians"></div></section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"><div class="card p-6 sm:p-8 grid lg:grid-cols-2 gap-6 items-center"><div><h2 class="text-3xl font-bold text-slate-900">ابدأ الآن من أي جهاز</h2><p class="muted leading-relaxed mt-2">حمّل تطبيق كليك فني على Android أو iOS، أو تابع طلب الصيانة من الموقع على أي جهاز.</p></div><div class="flex flex-wrap gap-3 lg:justify-end"><a class="btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="download-app.html"><i class="ri-download-cloud-2-line text-white" aria-hidden="true"></i> حمّل البرنامج الآن</a><a class="btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="account-type.html">إنشاء حساب</a></div></div></section>
-<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16 faq"><h2 class="section-title text-center mb-6">أسئلة شائعة</h2><div class="grid md:grid-cols-2 gap-6">
-<details><summary>كيف يتم تحديد السعر؟</summary><p class="muted leading-relaxed mt-2">يظهر سعر الخدمة قبل تأكيد الطلب، وأي قطع غيار إضافية تحتاج موافقتك قبل التنفيذ.</p></details>
-<details><summary>ما طرق الدفع المتاحة؟</summary><p class="muted leading-relaxed mt-2">يمكنك الدفع نقدًا عند الوصول، أو عبر فودافون كاش أو فوري.</p></details>
-<details><summary>كيف يتم اعتماد الفني؟</summary><p class="muted leading-relaxed mt-2">تراجع الإدارة بيانات الفني وتخصصه قبل اعتماد حسابه لاستقبال الطلبات.</p></details>
-<details><summary>ماذا لو حدثت مشكلة؟</summary><p class="muted leading-relaxed mt-2">يمكنك تقديم شكوى مرتبطة بطلبك من صفحة الدعم ومتابعة حالتها.</p></details>
-</div></section>
 </main>
 <div id="site-footer"></div>
 <div id="bottom-nav"></div>

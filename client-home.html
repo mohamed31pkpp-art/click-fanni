@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الرئيسية للعميل | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/auth.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="client-home.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content">
+<section class="hero-wave text-white">
+ <div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12">
+  <span class="badge badge-orange"><i class="ri-home-5-line text-slate-500" aria-hidden="true"></i> صلح بيتك بضغطة</span>
+  <h1 id="client-greeting" class="text-3xl md:text-5xl font-bold leading-tight mt-5">الرئيسية للعميل</h1>
+  <p class="text-blue-100 text-lg leading-relaxed mt-3 max-w-2xl">اطلب صيانة جديدة، وتابع طلباتك ودفعك وتقييمك من مكان واحد.</p>
+  <form id="client-search-form" autocomplete="off" class="bg-white rounded-3xl md:rounded-full p-2 flex flex-col md:flex-row gap-2 mt-7 shadow-sm max-w-4xl">
+    <input id="client-query" name="serviceQuery" class="flex-1 min-w-0 px-4 py-3 rounded-full outline-none text-slate-800" placeholder="ابحث عن خدمة..." aria-label="ابحث عن خدمة..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <select id="client-location" name="locationQuery" class="location-select w-full md:w-auto px-4 py-3 rounded-full outline-none text-slate-700 bg-slate-50 md:max-w-64 min-w-0" autocomplete="off" data-location-select data-include-all="true" data-all-label="كل المناطق" aria-label="منطقة الخدمة"></select>
+    <button class="btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit"><i class="ri-search-line text-white" aria-hidden="true"></i> ابحث</button>
+  </form>
+  <div class="flex flex-wrap gap-3 mt-6 text-sm"><span class="badge"><i class="ri-wallet-3-line text-slate-500" aria-hidden="true"></i> دفع مرن</span><span class="badge"><i class="ri-route-line text-slate-500" aria-hidden="true"></i> متابعة مستمرة</span><span class="badge"><i class="ri-shield-check-line text-slate-500" aria-hidden="true"></i> أمان</span></div>
+ </div>
+</section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+ <nav class="grid grid-cols-2 lg:grid-cols-4 gap-6" aria-label="روابط العميل">
+  <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="booking.html"><span class="icon-box mx-auto"><i class="ri-add-circle-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">طلب صيانة جديد</b></a>
+  <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="client-orders.html"><span class="icon-box mx-auto"><i class="ri-file-list-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">طلباتي</b></a>
+  <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technicians.html"><span class="icon-box mx-auto"><i class="ri-user-settings-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الفنيون</b></a>
+  <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="notifications.html"><span class="icon-box mx-auto"><i class="ri-notification-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإشعارات</b></a>
+ </nav>
+</section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+ <div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">اختر نوع الخدمة</h2><p class="muted mt-1">كل خدمات بيتك في مكان واحد</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="services.html">عرض الكل <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div>
+ <div class="grid grid-cols-2 md:grid-cols-4 gap-6">
+<a href="services.html?category=سباكة" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-tools-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">سباكة</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=كهرباء" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-flashlight-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">كهرباء</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=تكييف" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-snowy-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">تكييف</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=نجارة" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-hammer-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">نجارة</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=أجهزة منزلية" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-settings-3-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">أجهزة منزلية</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=دهانات" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-paint-brush-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">دهانات</b><span class="hint">اختر الخدمة</span></a>
+<a href="services.html?category=تنظيف" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-brush-2-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">تنظيف</b><span class="hint">اختر الخدمة</span></a>
+  <a href="services.html" class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out"><span class="icon-box mx-auto"><i class="ri-apps-2-line text-slate-500 icon-box__icon" aria-hidden="true"></i></span><b class="block mt-2 text-slate-900">كل الخدمات</b><span class="hint">تصفح الخدمات</span></a>
+ </div>
+</section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+ <div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">طلباتك النشطة والأحدث</h2><p class="muted mt-1">تابع حالة طلباتك من هنا.</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="client-orders.html">كل طلباتي <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div>
+ <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="client-home-orders"></div>
+</section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+ <div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">خدمات من المنصة</h2><p class="muted">اختر من خدمات الصيانة المتاحة واطلبها في دقائق.</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="services.html">كل الخدمات <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div>
+ <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6" data-render="featured-services"></div>
+</section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14 pb-4">
+ <div class="flex items-end justify-between gap-6 mb-6"><div><h2 class="section-title">فنيون على المنصة</h2><p class="muted">تعرّف على فنيين معتمدين في منطقتك واختر الأنسب لك.</p></div><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="technicians.html">كل الفنيين <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></a></div>
+ <div class="grid md:grid-cols-3 gap-6" data-render="featured-technicians"></div>
+</section>
+</main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/realtime.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>
