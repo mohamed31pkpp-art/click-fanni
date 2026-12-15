@@ -41,8 +41,8 @@
     node._timer = setTimeout(function () { node.classList.remove('show'); }, 3400);
   }
   function statusBadge(status, label) {
-    var classes = {new:'badge-orange',accepted:'',in_progress:'badge-orange',completed:'badge-green',cancelled:'badge-red',rejected:'badge-red',pending:'badge-orange'};
-    var labels = {new:'قيد الانتظار',accepted:'مقبول',in_progress:'جاري التنفيذ',completed:'مكتمل',cancelled:'ملغي',rejected:'مرفوض',pending:'قيد الانتظار'};
+    var classes = {new:'badge-orange',accepted:'',on_the_way:'badge-orange',completed:'badge-green',cancelled:'badge-red',rejected:'badge-red',pending:'badge-orange'};
+    var labels = {new:'تم إرسال الطلب',accepted:'تم قبول الطلب',on_the_way:'الفني في الطريق',completed:'اكتملت الصيانة',cancelled:'الطلب ملغي',rejected:'مرفوض',pending:'تم إرسال الطلب'};
     return el('span', {className: 'badge ' + (classes[status] || 'badge-gray'), text: t(label || labels[status] || status || '')});
   }
   function stars(rating) {
@@ -83,10 +83,10 @@
         el('a', {className: 'btn btn-primary !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: 'account-type.html'}, text: t('إنشاء حساب')})
       ];
     }
-    var home = roleHome();
+    var profile = window.Auth ? window.Auth.profilePage() : roleHome();
     return [
-      el('a', {className: 'btn btn-outline !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: home}}, [
-        icon('ri-user-line', 'text-slate-500'), document.createTextNode(user.name || t('حسابي'))
+      el('a', {className: 'btn btn-outline !py-2 max-w-44 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: profile, 'aria-label': t('الملف الشخصي')}}, [
+        icon('ri-user-line', 'text-slate-500 shrink-0'), el('span', {className: 'truncate', text: user.name || user.fullName || t('الملف الشخصي')})
       ]),
       el('button', {
         className: 'btn ' + (compact ? 'btn-outline' : 'btn-primary') + ' !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
@@ -115,14 +115,14 @@
     var user = currentUser();
     var role = currentRole();
     var links = role === 'customer'
-      ? [['client-home.html','الرئيسية'],['services.html','الخدمات'],['technicians.html','الفنيون'],['booking.html','اطلب صيانة'],['client-orders.html','طلباتي']]
+      ? [['client-home.html','الرئيسية'],['services.html','الخدمات'],['technicians.html','الفنيون'],['booking.html','اطلب صيانة'],['client-orders.html','طلباتي'],['profile.html','الملف الشخصي']]
       : role === 'technician'
-        ? [['technician-home.html','الرئيسية'],['nearby-orders.html','الطلبات القريبة'],['schedule.html','جدول المواعيد'],['technician-earnings.html','الأرباح'],['technician-stats.html','الإحصائيات']]
+        ? [['technician-home.html','الرئيسية'],['nearby-orders.html','الطلبات القريبة'],['schedule.html','جدول المواعيد'],['technician-earnings.html','الأرباح'],['technician-stats.html','الإحصائيات'],['technician-settings.html','الملف الشخصي']]
         : [['index.html','الرئيسية'],['about.html','من نحن'],['faq.html','الأسئلة الشائعة'],['contact.html','اتصل بنا']];
     var mobileLinks = role === 'customer'
-      ? links.concat([['chat.html','المحادثة'],['notifications.html','الإشعارات'],['support.html','الشكاوى والدعم'],['profile.html','حسابي'],['settings.html','الإعدادات']])
+      ? links.concat([['chat.html','المحادثة'],['notifications.html','الإشعارات'],['support.html','الشكاوى والدعم'],['profile.html','الملف الشخصي'],['settings.html','الإعدادات']])
       : role === 'technician'
-        ? links.concat([['orders-history.html','تاريخ الطلبات'],['transactions.html','المعاملات'],['chat.html','المحادثة'],['notifications.html','الإشعارات'],['technician-settings.html','ملف وإعدادات الفني'],['profile.html','حسابي'],['settings.html','الإعدادات']])
+        ? links.concat([['orders-history.html','الطلبات السابقة'],['transactions.html','المعاملات'],['chat.html','المحادثة'],['notifications.html','الإشعارات'],['technician-settings.html','الملف الشخصي'],['settings.html','الإعدادات']])
         : links.concat([['account-type.html','إنشاء حساب'],['register-client.html','أنا عميل'],['register-technician.html','انضم كفني'],['login.html','تسجيل الدخول']]);
     var desktopNav = el('nav', {className: 'hidden xl:flex items-center gap-1 2xl:gap-4 mx-auto font-bold text-slate-700 text-sm whitespace-nowrap', attrs: {'aria-label': t('القائمة')}},
       links.map(function (link) { return navLink(link[0], link[1], page); }));
@@ -216,18 +216,18 @@
       'client-order-details.html': [home,['client-orders.html','طلباتي'],['client-order-details.html','تفاصيل طلبي']],
       'chat.html': [home,['chat.html','المحادثة']],
       'notifications.html': [home,['notifications.html','مركز الإشعارات']],
-      'profile.html': [home,['profile.html','حسابي']],
-      'settings.html': [home,['profile.html','حسابي'],['settings.html','الإعدادات']],
+      'profile.html': [home,['profile.html','الملف الشخصي']],
+      'settings.html': [home,['profile.html','الملف الشخصي'],['settings.html','الإعدادات']],
       'technician-home.html': [home],
       'nearby-orders.html': [home,['nearby-orders.html','الطلبات القريبة']],
       'technician-order-details.html': [home,['nearby-orders.html','الطلبات القريبة'],['technician-order-details.html','تفاصيل الطلب']],
       'task-execution.html': [home,['nearby-orders.html','الطلبات القريبة'],['task-execution.html','تنفيذ المهمة']],
       'schedule.html': [home,['schedule.html','جدول المواعيد والمهام']],
-      'orders-history.html': [home,['orders-history.html','تاريخ الطلبات والمهام']],
-      'technician-earnings.html': [home,['technician-earnings.html','أرباح الحرفي']],
-      'transactions.html': [home,['technician-earnings.html','أرباح الحرفي'],['transactions.html','سجل الأرباح والمعاملات']],
+      'orders-history.html': [home,['orders-history.html','الطلبات السابقة والمهام']],
+      'technician-earnings.html': [home,['technician-earnings.html','أرباح الفني']],
+      'transactions.html': [home,['technician-earnings.html','أرباح الفني'],['transactions.html','سجل الأرباح والمعاملات']],
       'technician-stats.html': [home,['technician-stats.html','إحصائياتي والأرباح']],
-      'technician-settings.html': [home,['technician-settings.html','ملف وإعدادات الفني']],
+      'technician-settings.html': [home,['technician-settings.html','الملف الشخصي للفني']],
       'about.html': [['index.html','الرئيسية'],['about.html','من نحن']],
       'faq.html': [['index.html','الرئيسية'],['faq.html','الأسئلة الشائعة']],
       'contact.html': [['index.html','الرئيسية'],['contact.html','اتصل بنا']],
@@ -281,14 +281,14 @@
     var role = currentRole();
     var columns = role === 'customer'
       ? [
-          footerColumn('حسابي', [['client-home.html','الرئيسية للعميل'],['client-orders.html','طلباتي'],['notifications.html','الإشعارات'],['profile.html','حسابي'],['settings.html','الإعدادات']]),
+          footerColumn('حسابي', [['client-home.html','الرئيسية للعميل'],['client-orders.html','طلباتي'],['notifications.html','الإشعارات'],['profile.html','الملف الشخصي'],['settings.html','الإعدادات']]),
           footerColumn('طلب الصيانة', [['services.html','الخدمات'],['technicians.html','الفنيون'],['booking.html','اطلب صيانة'],['chat.html','المحادثة'],['support.html','الشكاوى والدعم']]),
           footerColumn('الدعم', [['faq.html','أسئلة شائعة'],['contact.html','اتصل بنا'],['terms.html','الشروط والأحكام'],['privacy.html','خصوصية الموقع']])
         ]
       : role === 'technician'
         ? [
-            footerColumn('حسابي', [['technician-home.html','الرئيسية للفني'],['notifications.html','الإشعارات'],['profile.html','حسابي'],['technician-settings.html','ملف وإعدادات الفني'],['settings.html','الإعدادات']]),
-            footerColumn('عملي', [['nearby-orders.html','الطلبات القريبة'],['schedule.html','جدول المواعيد'],['orders-history.html','تاريخ الطلبات'],['technician-earnings.html','الأرباح'],['transactions.html','المعاملات'],['technician-stats.html','الإحصائيات'],['chat.html','المحادثة']]),
+            footerColumn('حسابي', [['technician-home.html','الرئيسية للفني'],['notifications.html','الإشعارات'],['technician-settings.html','الملف الشخصي'],['settings.html','الإعدادات']]),
+            footerColumn('عملي', [['nearby-orders.html','الطلبات القريبة'],['schedule.html','جدول المواعيد'],['orders-history.html','الطلبات السابقة'],['technician-earnings.html','الأرباح'],['transactions.html','المعاملات'],['technician-stats.html','الإحصائيات'],['chat.html','المحادثة']]),
             footerColumn('الدعم', [['faq.html','أسئلة شائعة'],['contact.html','اتصل بنا'],['terms.html','الشروط والأحكام'],['privacy.html','خصوصية الموقع']])
           ]
         : [
@@ -313,11 +313,11 @@
     var links = role === 'customer'
       ? [['client-home.html','ri-home-5-line','الرئيسية'],['services.html','ri-tools-line','الخدمات'],
          ['booking.html','ri-add-circle-line','اطلب'],['client-orders.html','ri-file-list-3-line','طلباتي'],
-         ['profile.html','ri-user-line','حسابي']]
+         ['profile.html','ri-user-line','الملف الشخصي']]
       : role === 'technician'
         ? [['technician-home.html','ri-home-5-line','الرئيسية'],['nearby-orders.html','ri-map-pin-line','الطلبات'],
            ['schedule.html','ri-calendar-line','المواعيد'],['technician-earnings.html','ri-wallet-3-line','الأرباح'],
-           ['technician-settings.html','ri-user-settings-line','حسابي']]
+           ['technician-settings.html','ri-user-line','الملف الشخصي']]
         : [['index.html','ri-home-5-line','الرئيسية'],['download-app.html','ri-download-cloud-2-line','حمّل البرنامج'],
            ['login.html','ri-login-circle-line','تسجيل الدخول'],['account-type.html','ri-user-add-line','إنشاء حساب']];
     return el('nav', {className: 'bottom-nav', attrs: {'aria-label': t('القائمة')}}, links.map(function (link) {

@@ -39,17 +39,17 @@
 
 <div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
 <div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
-<div><label class="label" for="placeType">نوع المكان</label><select class="input" id="placeType" name="placeType" required><option value="">اختر...</option><option value="home">المنزل</option><option value="work">العمل</option></select></div>
+
 </div>
 <a class="btn btn-outline mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="location.html">فتح صفحة تحديد الموقع</a></section>
 <section data-booking-step="3" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">3) الموعد وطريقة الدفع</h2>
 <div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="date">تاريخ الموعد</label><input class="input" id="date" name="date" type="date" required></div>
 <div><label class="label" for="time">وقت الموعد</label><input class="input" id="time" name="time" type="time" required></div>
-<div><label class="label" for="paymentMethod">طريقة الدفع</label><select class="input" id="paymentMethod" name="paymentMethod" required><option value="cash" selected>نقدًا (كاش)</option><option value="vodafone_cash">فودافون كاش</option><option value="fawry">فوري</option></select></div>
+<div><label class="label" for="paymentMethod">طريقة الدفع</label><select class="input" id="paymentMethod" name="paymentMethod" required><option value="cash" selected>دفع نقدي</option><optgroup label="محافظ إلكترونية"><option value="vodafone_cash">فودافون كاش</option><option value="orange_cash">أورانج كاش</option><option value="etisalat_cash">اتصالات كاش</option><option value="we_pay">وي باي</option></optgroup><option value="instapay">إنستا باي</option></select></div>
 
 </div>
-<div class="bg-brand-50 rounded-2xl p-5 mt-6"><b>تسعير الطلب:</b><p class="muted mt-1">تظهر لك تكلفة الخدمة ورسوم الانتقال والإجمالي قبل تأكيد الدفع.</p></div></section>
+<div class="bg-brand-50 rounded-2xl p-5 mt-6"><b>تسعير الطلب:</b><p class="muted mt-1">تظهر لك تكلفة الخدمة والإجمالي قبل تأكيد الدفع، ولا توجد رسوم انتقال.</p></div></section>
 <section data-booking-step="4" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">4) مراجعة وتأكيد الطلب</h2>
 <ul id="booking-summary" class="bg-slate-50 rounded-2xl p-5 leading-relaxed"></ul>
 <label class="flex gap-2 mt-6"><input type="checkbox" name="confirm" required class="mt-1 accent-blue-700"><span>أؤكد صحة البيانات وأوافق على الشروط والأحكام.</span></label></section>

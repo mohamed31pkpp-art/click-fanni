@@ -99,12 +99,12 @@
   function moneyIfPresent(value) { return hasValue(value) ? window.UI.money(value) : ''; }
   function canonicalLabel(value) {
     var labels = {
-      cash: 'نقدًا (كاش)', vodafone_cash: 'فودافون كاش', fawry: 'فوري',
-      bank_transfer: 'تحويل بنكي', home: 'المنزل', work: 'العمل',
+      cash: 'دفع نقدي', vodafone_cash: 'فودافون كاش', orange_cash: 'أورانج كاش', etisalat_cash: 'اتصالات كاش', we_pay: 'وي باي', instapay: 'إنستا باي',
+      bank_transfer: 'تحويل بنكي',
       customer: 'عميل', Customer: 'عميل', technician: 'فني', Technician: 'فني',
       paid: 'مدفوع', cash_on_delivery: 'الدفع عند الوصول', pending_payment: 'بانتظار الدفع',
-      new: 'قيد الانتظار', pending: 'قيد الانتظار', accepted: 'مقبول', rejected: 'مرفوض', in_progress: 'جاري التنفيذ',
-      completed: 'مكتمل', cancelled: 'ملغي'
+      new: 'تم إرسال الطلب', pending: 'تم إرسال الطلب', accepted: 'تم قبول الطلب', rejected: 'مرفوض', on_the_way: 'الفني في الطريق',
+      completed: 'اكتملت الصيانة', cancelled: 'الطلب ملغي', approved: 'تمت الموافقة', transferred: 'تم التحويل'
     };
     return t(labels[value] || value || '');
   }
@@ -171,9 +171,11 @@
       }
     }, [
       el('div', {className: 'flex gap-6'}, [
-        el('div', {className: 'w-16 h-16 aspect-square rounded-full bg-brand-50 grid place-items-center shrink-0'}, [
-          icon('ri-user-settings-line', 'text-brand-600 text-3xl')
-        ]),
+        technician.avatarThumb || technician.avatarUrl
+          ? el('img', {className: 'w-16 h-16 aspect-square rounded-full object-cover border border-slate-200 shrink-0', attrs: {src: technician.avatarThumb || technician.avatarUrl, alt: technician.name || t('الصورة الشخصية')}})
+          : el('div', {className: 'w-16 h-16 aspect-square rounded-full bg-brand-50 grid place-items-center shrink-0'}, [
+              icon('ri-user-settings-line', 'text-brand-600 text-3xl')
+            ]),
         el('div', {className: 'min-w-0'}, [
           title,
           el('p', {className: 'muted', text: [technician.specialization ? t('فني') + ' ' + t(technician.specialization) : '', locationLabel(technician)].filter(Boolean).join(' — ')}),
@@ -214,6 +216,7 @@
       ])
     ]);
   }
+  var nearbyAvailability = true;
   function nearbyCard(order) {
     var price = hasValue(order.minPrice) && hasValue(order.maxPrice)
       ? window.UI.money(order.minPrice) + ' – ' + window.UI.money(order.maxPrice)
@@ -234,19 +237,33 @@
             document.createTextNode([hasValue(order.distance) ? t('على بعد') + ' ' + order.distance + ' ' + t('كم') : '', address].filter(Boolean).join(' · '))
           ]) : null
         ]),
-        order.urgent ? el('span', {className: 'badge badge-orange', text: t('عاجل')}) : null
+        el('div', {className: 'flex flex-col items-end gap-2'}, [
+          window.UI.statusBadge(order.status || 'pending', order.statusAr),
+          order.urgent ? el('span', {className: 'badge badge-orange', text: t('عاجل')}) : null
+        ])
       ]),
       order.desc ? el('p', {className: 'muted mt-4', text: order.desc}) : null,
+      el('div', {className: 'flex flex-wrap gap-2 mt-4'}, [
+        el('span', {className: 'badge', text: formatDateTime(order)}),
+        order.paymentMethod ? el('span', {className: 'badge', text: canonicalLabel(order.paymentMethod)}) : null,
+        hasValue(order.rating) ? el('span', {className: 'badge', text: t('تقييم العميل') + ' ' + order.rating}) : null
+      ]),
       el('div', {className: 'flex flex-wrap justify-between items-center gap-6 mt-6'}, [
-        hasValue(order.rating)
-          ? el('span', {className: 'hint inline-flex items-center gap-2'}, [icon('ri-star-fill', 'text-amber-500'), document.createTextNode(t('تقييم العميل') + ' ' + order.rating)])
-          : el('span', {className: 'hint', text: formatDateTime(order)}),
+        el('span', {className: 'hint', text: t('السعر التقديري')}),
         price ? el('b', {className: 'text-brand-700', text: price}) : null
       ]),
-      el('a', {
-        className: 'btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-        attrs: {href: 'technician-order-details.html?id=' + encodeURIComponent(order.id || '')}, text: t('عرض التفاصيل')
-      })
+      el('div', {className: 'grid grid-cols-3 gap-2 mt-6'}, [
+        el('a', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          attrs: {href: 'technician-order-details.html?id=' + encodeURIComponent(order.id || '')}, text: t('التفاصيل')}),
+        el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          attrs: {type: 'button', disabled: nearbyAvailability ? null : ''},
+          dataset: {action: 'order-status', id: order.id, status: 'accepted', statusAr: 'تم قبول الطلب'},
+          text: t('قبول الطلب')}),
+        el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          attrs: {type: 'button'},
+          dataset: {action: 'order-status', id: order.id, status: 'rejected', statusAr: 'مرفوض'},
+          text: t('رفض الطلب')})
+      ])
     ]);
   }
   function notificationCard(notification) {
@@ -260,6 +277,11 @@
       ])
     ];
     if (!notification.read) children.push(el('span', {className: 'notification-dot w-3 h-3 rounded-full bg-brand-600 mt-2', attrs: {'aria-hidden': 'true'}}));
+    if (notification.orderId) {
+      var role = window.Auth && window.Auth.role ? window.Auth.role() : '';
+      children.push(linkButton((role === 'technician' ? 'technician-order-details.html' : 'client-order-details.html') +
+        '?id=' + encodeURIComponent(notification.orderId), 'عرض الطلب', false));
+    }
     return el('article', {
       className: 'card p-6 flex gap-6 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md' + (notification.read ? '' : ' !border-blue-200 bg-blue-50'),
       dataset: {filterItem: notification.type || '', search: searchText([notification.title, notification.body])}
@@ -278,10 +300,16 @@
         el('div', {}, [
           el('h3', {className: 'font-bold text-slate-900', text: transaction.title || t('معاملة')}),
           el('p', {className: 'hint', text: [formatDateTime(transaction), transaction.method ? canonicalLabel(transaction.method) : '',
-            transaction.status ? t(transaction.status === 'pending' ? 'قيد المعالجة' : 'مكتملة') : ''].filter(Boolean).join(' · ')})
+            transaction.status ? (transaction.type === 'withdrawal' && transaction.status === 'pending' ? t('قيد المراجعة') : transaction.type === 'withdrawal' && transaction.status === 'cancelled' ? t('ملغي') : canonicalLabel(transaction.status)) : ''].filter(Boolean).join(' · ')})
         ])
       ]),
-      el('b', {className: positive ? 'text-emerald-600' : 'text-red-600', text: (positive ? '+' : '') + window.UI.money(amount)})
+      el('div', {className: 'flex flex-wrap items-center gap-3'}, [
+        el('b', {className: positive ? 'text-emerald-600' : 'text-red-600', text: (positive ? '+' : '') + window.UI.money(amount)}),
+        transaction.type === 'withdrawal' && transaction.status === 'pending' && transaction.withdrawalId
+          ? el('button', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+              text: t('إلغاء طلب السحب'), attrs: {type: 'button'},
+              dataset: {withdrawalCancel: String(transaction.withdrawalId)}}) : null
+      ])
     ]);
   }
   function complaintCard(complaint) {
@@ -291,7 +319,7 @@
           el('h3', {className: 'font-bold text-slate-900', text: complaint.type || t('شكوى')}),
           el('p', {className: 'hint mt-1', text: [hasValue(complaint.orderId) ? t('طلب') + ' #' + complaint.orderId : '', formatDateTime(complaint)].filter(Boolean).join(' · ')})
         ]),
-        complaint.status ? el('span', {className: 'badge badge-orange', text: t(complaint.status)}) : null
+        complaint.status ? el('span', {className: 'badge badge-orange', text: complaintStatusLabel(complaint)}) : null
       ]),
       complaint.details ? el('p', {className: 'muted mt-3', text: complaint.details}) : null
     ]);
@@ -305,13 +333,26 @@
       el('div', {}, [
         el('span', {className: 'hint', text: formatDateTime(appointment)}),
         el('h3', {className: 'font-bold text-slate-900 mt-1', text: appointment.service || appointment.title || ''}),
-        el('p', {className: 'muted mt-1', text: [appointment.customer || '', pick(appointment, ['address', 'detailedAddress']) || locationLabel(appointment)].filter(Boolean).join(' · ')})
+        el('p', {className: 'muted mt-1', text: [appointment.customer || '', pick(appointment, ['address', 'detailedAddress']) || locationLabel(appointment)].filter(Boolean).join(' · ')}),
+        appointment.desc ? el('p', {className: 'muted mt-2', text: appointment.desc}) : null
+      ]),
+      el('div', {className: 'flex flex-wrap gap-2 mt-3'}, [
+        appointment.paymentMethod ? el('span', {className: 'badge', text: canonicalLabel(appointment.paymentMethod)}) : null,
+        hasValue(appointment.total) ? el('span', {className: 'badge', text: window.UI.money(appointment.total)}) : null,
+        hasValue(appointment.distance) ? el('span', {className: 'badge', text: appointment.distance + ' ' + t('كم')}) : null
       ]),
       el('div', {className: 'flex flex-wrap items-center gap-2'}, [
         appointment.status ? window.UI.statusBadge(appointment.status, appointment.statusAr) : null,
+        appointment.status === 'accepted' ? el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          attrs: {type: 'button'}, text: t('أنا في الطريق'),
+          dataset: {action: 'order-status', id: appointment.orderId || appointment.id, status: 'on_the_way', statusAr: 'الفني في الطريق'}}) : null,
+        appointment.status === 'on_the_way' ? linkButton('task-execution.html?id=' + encodeURIComponent(appointment.orderId || appointment.id), 'تنفيذ المهمة', true) : null,
+        linkButton('chat.html?id=' + encodeURIComponent(appointment.orderId || appointment.id), 'محادثة العميل', false),
         hasValue(appointment.orderId || appointment.id)
-          ? linkButton('technician-order-details.html?id=' + encodeURIComponent(appointment.orderId || appointment.id), 'التفاصيل', false) : null
-      ])
+          ? linkButton('technician-order-details.html?id=' + encodeURIComponent(appointment.orderId || appointment.id), 'التفاصيل', false) : null,
+        rescheduleButton(appointment)
+      ]),
+      reschedulePanel(appointment)
     ]);
   }
 
@@ -397,7 +438,7 @@
         return window.Api.get('/service-requests').then(function (result) {
           var orders = normalizeList(result);
           var active = orders.filter(function (order) {
-            return ['new','pending','accepted','in_progress'].indexOf(String(order.status || '').toLowerCase()) !== -1;
+            return ['new','pending','accepted','on_the_way'].indexOf(String(order.status || '').toLowerCase()) !== -1;
           });
           return (active.length ? active : orders).slice(0, 3);
         });
@@ -405,11 +446,71 @@
       'لا توجد طلبات في حسابك حاليًا.', [{href: 'booking.html', label: 'طلب صيانة جديد', primary: true}]);
     });
     document.querySelectorAll('[data-render="nearby-orders"]').forEach(function (container) {
-      loadList(container, function () {
-        return window.Api.get('/service-requests?scope=nearby').then(function (result) {
-          return normalizeList(result).filter(function (order) { return !order.status || order.status === 'new' || order.status === 'pending'; });
+      window.Dom.loading(container, 3);
+      Promise.all([
+        window.Api.get('/service-requests?scope=nearby'),
+        window.Api.get('/technicians/me').catch(function () { return {}; })
+      ]).then(function (results) {
+        var orders = normalizeList(results[0]).filter(function (order) {
+          return !order.status || order.status === 'new' || order.status === 'pending';
         });
-      }, nearbyCard, 'لا توجد طلبات قريبة حاليًا.');
+        var tech = results[1] || {};
+        nearbyAvailability = tech.available !== false && tech.isAvailable !== false;
+        var banner = document.querySelector('[data-nearby-availability]');
+        if (banner) {
+          window.Dom.clear(banner);
+          if (!nearbyAvailability) {
+            banner.appendChild(el('div', {className: 'rounded-2xl border border-amber-200 bg-amber-50 p-5 flex flex-wrap items-center justify-between gap-4'}, [
+              el('p', {className: 'font-bold text-amber-800', text: t('أنت غير متاح حاليًا لاستقبال طلبات جديدة. فعّل التوفر لقبول الطلبات القريبة.')}),
+              el('label', {className: 'flex items-center gap-3 font-bold text-slate-900'}, [
+                document.createTextNode(t('استقبال طلبات جديدة')),
+                el('input', {className: 'switch', attrs: {type: 'checkbox'}, dataset: {availabilityToggle: ''}})
+              ])
+            ]));
+          }
+        }
+        function draw() {
+          var list = orders.slice();
+          var search = document.getElementById('nearby-search');
+          var category = document.getElementById('nearby-category');
+          var location = document.getElementById('location-filter');
+          var date = document.getElementById('nearby-date');
+          var sort = document.getElementById('nearby-sort');
+          if (search && search.value.trim()) {
+            var q = search.value.trim().toLowerCase();
+            list = list.filter(function (order) {
+              return searchText([order.service, order.desc, order.customer, locationLabel(order)]).indexOf(q) !== -1;
+            });
+          }
+          if (category && category.value) list = list.filter(function (order) { return order.category === category.value; });
+          if (location && location.value) list = list.filter(function (order) { return locationValue(order) === location.value; });
+          if (date && date.value) list = list.filter(function (order) { return order.date === date.value; });
+          var sortValue = sort ? sort.value : 'nearest';
+          list.sort(function (a, b) {
+            if (sortValue === 'newest') return String(b.createdAt).localeCompare(String(a.createdAt));
+            if (sortValue === 'appointment') return String(a.date + a.time).localeCompare(String(b.date + b.time));
+            if (sortValue === 'price') return Number(b.total || 0) - Number(a.total || 0);
+            return Number(a.distance || 999) - Number(b.distance || 999);
+          });
+          var count = document.querySelector('[data-nearby-count]');
+          if (count) count.textContent = t('عدد الطلبات القريبة') + ': ' + list.length;
+          window.Dom.clear(container);
+          container.removeAttribute('aria-busy');
+          if (!list.length) { window.Dom.empty(container, 'لا توجد طلبات قريبة مطابقة حاليًا.'); return; }
+          list.forEach(function (order) { container.appendChild(nearbyCard(order)); });
+        }
+        ['nearby-search', 'nearby-category', 'location-filter', 'nearby-date', 'nearby-sort'].forEach(function (id) {
+          var control = document.getElementById(id);
+          if (control && !control.dataset.nearbyBound) {
+            control.dataset.nearbyBound = 'true';
+            control.addEventListener('input', draw);
+            control.addEventListener('change', draw);
+          }
+        });
+        draw();
+      }).catch(function (error) {
+        window.Dom.error(container, error.message, function () { renderDynamic(); });
+      });
     });
     document.querySelectorAll('[data-render="orders-history"]').forEach(function (container) {
       loadList(container, function () { return window.Api.get('/service-requests'); },
@@ -434,6 +535,12 @@
     });
     renderDetails();
     renderSummaries();
+    renderWithdrawalCenters();
+    renderScheduleCenters();
+    renderPreviousOrders();
+    renderSupportCenter();
+    renderTransactionsCenter();
+    renderProfilePage();
   }
 
   function missingId(container, message, actions) {
@@ -456,6 +563,102 @@
     }
     run();
   }
+
+  function canReschedule(order) {
+    return ['pending', 'accepted'].indexOf(String(order.status || '').toLowerCase()) !== -1 &&
+      !order.pendingReschedule;
+  }
+  function rescheduleButton(order) {
+    if (!canReschedule(order)) return null;
+    return el('button', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      attrs: {type: 'button'}, text: t('إعادة جدولة الموعد'),
+      dataset: {rescheduleOpen: String(order.id), currentDate: order.date || '', currentTime: order.time || ''}});
+  }
+  function reschedulePanel(order) {
+    var request = order.pendingReschedule;
+    if (!request) return null;
+    var user = window.Auth && window.Auth.currentUser ? window.Auth.currentUser() : null;
+    var mine = user && String(request.requestedBy) === String(user.id);
+    var children = [
+      el('h3', {className: 'font-bold text-slate-900 inline-flex items-center gap-2'}, [
+        icon('ri-calendar-line', 'text-brand-600'), document.createTextNode(t('طلب إعادة جدولة الموعد'))
+      ]),
+      el('p', {className: 'muted mt-2', text: t('الموعد الحالي') + ': ' + request.oldDate + ' ' + request.oldTime +
+        ' · ' + t('الموعد الجديد') + ': ' + request.newDate + ' ' + request.newTime}),
+      request.reason ? el('p', {className: 'muted mt-1', text: t('السبب') + ': ' + request.reason}) : null,
+      request.conflictWarning ? el('p', {className: 'mt-2 font-bold text-amber-700', text: t(request.conflictWarning)}) : null,
+      el('p', {className: 'hint mt-2', text: t(mine ? 'بانتظار موافقة الطرف الآخر، والموعد الأصلي ما زال ساريًا.' :
+        'يبقى الموعد الأصلي ساريًا حتى توافق على الموعد الجديد.')})
+    ];
+    var buttons = [];
+    if (mine) {
+      buttons.push(el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        attrs: {type: 'button'}, text: t('إلغاء طلب إعادة الجدولة'),
+        dataset: {rescheduleDecision: 'cancel', orderId: order.id, requestId: request.id}}));
+    } else {
+      buttons.push(el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        attrs: {type: 'button'}, text: t('قبول الموعد الجديد'),
+        dataset: {rescheduleDecision: 'accept', orderId: order.id, requestId: request.id}}));
+      buttons.push(el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        attrs: {type: 'button'}, text: t('رفض الموعد الجديد'),
+        dataset: {rescheduleDecision: 'reject', orderId: order.id, requestId: request.id}}));
+    }
+    children.push(el('div', {className: 'flex flex-wrap gap-2 mt-4'}, buttons));
+    return el('section', {className: 'mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5'}, children);
+  }
+  var rescheduleBound = false;
+  function bindReschedule() {
+    if (rescheduleBound) return;
+    rescheduleBound = true;
+    document.addEventListener('click', function (event) {
+      var open = event.target.closest('[data-reschedule-open]');
+      if (open) {
+        var orderId = open.getAttribute('data-reschedule-open');
+        var form = el('form', {className: 'space-y-6', attrs: {id: 'reschedule-form'}});
+        var date = el('input', {className: 'input', attrs: {type: 'date', name: 'date', required: '', 'aria-label': t('التاريخ الجديد')}});
+        var time = el('input', {className: 'input', attrs: {type: 'time', name: 'time', required: '', 'aria-label': t('الوقت الجديد')}});
+        var reason = el('textarea', {className: 'input', attrs: {name: 'reason', rows: '3',
+          placeholder: t('سبب إعادة الجدولة (اختياري)'), 'aria-label': t('سبب إعادة الجدولة (اختياري)')}});
+        form.appendChild(el('p', {className: 'muted', text: t('الموعد الحالي') + ': ' +
+          open.getAttribute('data-current-date') + ' ' + open.getAttribute('data-current-time')}));
+        form.appendChild(el('div', {className: 'grid md:grid-cols-2 gap-6'}, [
+          el('div', {}, [el('label', {className: 'label', text: t('التاريخ الجديد')}), date]),
+          el('div', {}, [el('label', {className: 'label', text: t('الوقت الجديد')}), time])
+        ]));
+        form.appendChild(el('div', {}, [el('label', {className: 'label', text: t('سبب إعادة الجدولة (اختياري)')}), reason]));
+        window.UI.openModal({
+          title: 'إعادة جدولة الموعد', body: form, confirmText: 'تأكيد إعادة الجدولة',
+          onConfirm: function () {
+            if (!form.checkValidity()) { form.reportValidity(); return Promise.reject(new Error(t('اختر تاريخ ووقت الموعد الجديد.'))); }
+            var target = new Date(date.value + 'T' + time.value + ':00');
+            if (target.getTime() <= Date.now()) return Promise.reject(new Error(t('لا يمكن اختيار موعد في الماضي.')));
+            return window.Api.post('/service-requests/' + encodeURIComponent(orderId) + '/reschedule', {
+              date: date.value, time: time.value, reason: reason.value.trim()
+            }).then(function (result) {
+              window.UI.toast(t(result.message || 'تم إرسال طلب إعادة جدولة الموعد'));
+              renderDynamic();
+            });
+          }
+        });
+        return;
+      }
+      var decision = event.target.closest('[data-reschedule-decision]');
+      if (decision && !decision.disabled) {
+        decision.disabled = true;
+        window.Api.patch('/service-requests/' + encodeURIComponent(decision.getAttribute('data-order-id')) +
+          '/reschedule/' + encodeURIComponent(decision.getAttribute('data-request-id')),
+          {decision: decision.getAttribute('data-reschedule-decision')})
+          .then(function (result) {
+            window.UI.toast(t(result.message || 'تم تحديث طلب إعادة الجدولة'));
+            renderDynamic();
+          }).catch(function (error) {
+            decision.disabled = false;
+            window.UI.toast(t(error.message || 'تعذر تحديث طلب إعادة الجدولة.'), true);
+          });
+      }
+    });
+    document.addEventListener('order-updated', function () { renderDynamic(); });
+  }
   function orderActions(order, technicianView) {
     var id = encodeURIComponent(order.id || query('id'));
     var status = String(order.status || '').toLowerCase();
@@ -471,12 +674,12 @@
     }
     if (technicianView) {
       if (status === 'pending' || status === 'new') {
-        actions.push(statusButton('قبول الطلب', 'accepted', 'مقبول', 'task-execution.html', true));
+        actions.push(statusButton('قبول الطلب', 'accepted', 'تم قبول الطلب', 'task-execution.html', true));
         actions.push(statusButton('رفض الطلب', 'rejected', 'مرفوض', 'nearby-orders.html', false));
       } else if (status === 'accepted') {
-        actions.push(statusButton('بدء التنفيذ', 'in_progress', 'جاري التنفيذ', 'task-execution.html', true));
+        actions.push(statusButton('أنا في الطريق', 'on_the_way', 'الفني في الطريق', 'task-execution.html', true));
         actions.push(linkButton('task-execution.html?id=' + id, 'تنفيذ المهمة', false));
-      } else if (status === 'in_progress') {
+      } else if (status === 'on_the_way') {
         actions.push(linkButton('task-execution.html?id=' + id, 'تنفيذ المهمة', true));
       } else if (status === 'completed') {
         actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', true));
@@ -490,16 +693,20 @@
         actions.push(linkButton('chat.html?id=' + id, 'دردشة', false));
         actions.push(linkButton('invoice.html?id=' + id, 'الفاتورة', false));
       }
-      if (['pending', 'new', 'accepted', 'in_progress'].indexOf(status) !== -1) {
+      if (['pending', 'new', 'accepted', 'on_the_way'].indexOf(status) !== -1) {
         actions.push(linkButton('payment.html?id=' + id, 'الدفع', false));
-        actions.push(statusButton('إلغاء الطلب', 'cancelled', 'ملغي', '', false));
+        actions.push(statusButton('إلغاء الطلب', 'cancelled', 'الطلب ملغي', '', false));
       }
       if (status === 'completed' && !order.reviewed) {
         actions.push(linkButton('rating.html?id=' + id, 'تقييم', false));
       }
       actions.push(linkButton('support.html?id=' + id, 'شكوى', false));
     }
-    return el('div', {className: 'flex flex-wrap gap-2 mt-6'}, actions);
+    if (!technicianView || order.technicianId) {
+      var reschedule = rescheduleButton(order);
+      if (reschedule) actions.push(reschedule);
+    }
+    return el('div', {className: 'order-action-bar flex flex-wrap gap-2 mt-6'}, actions);
   }
   function renderOrderDetail(container, technicianView) {
     var id = query('id') || query('orderId');
@@ -519,21 +726,43 @@
           ]),
           order.status ? window.UI.statusBadge(order.status, order.statusAr) : null
         ]),
+        el('div', {dataset: {detailAvailability: ''}}),
         el('div', {className: 'mt-6'}, [detailRows([
+          ['وقت إنشاء الطلب', order.createdAt ? formatDateTime({createdAt: order.createdAt}) : ''],
+          ['التصنيف', order.category ? t(order.category) : ''],
           ['العميل', order.customer || order.customerName],
+          ['تقييم العميل', order.customerRating || order.rating],
+          ['هاتف العميل', technicianView ? order.customerPhone : ''],
           ['الفني', order.technician || order.technicianName],
           ['منطقة الخدمة', locationLabel(order)],
           ['العنوان التفصيلي', pick(order, ['address', 'detailedAddress'])],
+          ['المسافة التقديرية', hasValue(order.distance) ? order.distance + ' ' + t('كم') : ''],
           ['الموعد', formatDateTime(order)],
+          ['السعر التقديري', hasValue(order.minPrice) && hasValue(order.maxPrice) ? window.UI.money(order.minPrice) + ' – ' + window.UI.money(order.maxPrice) : moneyIfPresent(total)],
+          ['قيمة الطلب', moneyIfPresent(total)],
+          ['نسبة المنصة 5%', moneyIfPresent(order.platformFee)],
+          ['صافي أرباح الفني 95%', moneyIfPresent(order.netEarnings)],
           ['طريقة الدفع', order.paymentMethod ? canonicalLabel(order.paymentMethod) : ''],
           ['حالة الدفع', order.paymentStatus ? canonicalLabel(order.paymentStatus === 'pending' ? 'pending_payment' : order.paymentStatus) : ''],
+          ['ملاحظات العميل', order.preferredTimeNote],
           ['صورة العطل', order.photoName],
           ['تقرير التنفيذ', order.executionReport],
           ['الإجمالي', moneyIfPresent(total)]
         ])]),
         order.photoThumb && /^data:image\//.test(order.photoThumb)
-          ? el('img', {className: 'mt-6 w-full max-w-sm aspect-[4/3] object-cover rounded-2xl border border-slate-200', attrs: {src: order.photoThumb, alt: t('معاينة صورة العطل')}})
+          ? el('a', {className: 'block mt-6 w-full max-w-sm', attrs: {href: order.photoThumb, target: '_blank', rel: 'noopener', 'aria-label': t('تكبير صورة العطل')}},
+              [el('img', {className: 'w-full aspect-[4/3] object-cover rounded-2xl border border-slate-200', attrs: {src: order.photoThumb, alt: t('معاينة صورة العطل')}})])
           : null,
+        Array.isArray(order.rescheduleHistory) && order.rescheduleHistory.length
+          ? el('section', {className: 'mt-6'}, [
+              el('h3', {className: 'font-bold text-slate-900 mb-4', text: t('سجل إعادة جدولة الموعد')}),
+              el('div', {className: 'space-y-3'}, order.rescheduleHistory.map(function (item) {
+                return el('p', {className: 'bg-slate-50 rounded-2xl p-4 muted', text: item.oldDate + ' ' + item.oldTime + ' ← ' +
+                  item.newDate + ' ' + item.newTime + ' · ' + t({pending: 'قيد الانتظار', approved: 'تمت الموافقة', rejected: 'مرفوض', cancelled: 'ملغي'}[item.status] || item.status) +
+                  (item.reason ? ' · ' + item.reason : '')});
+              }))
+            ]) : null,
+        reschedulePanel(order),
         orderActions(order, technicianView)
       ]));
     }, [{href: technicianView ? 'nearby-orders.html' : 'client-orders.html', label: technicianView ? 'الطلبات القريبة' : 'طلباتي'}]);
@@ -600,9 +829,11 @@
         var price = pick(technician, ['price', 'basePrice', 'visitPrice']);
         container.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
           el('div', {className: 'flex flex-wrap gap-6 items-start'}, [
-            el('div', {className: 'w-20 h-20 aspect-square rounded-full bg-brand-50 grid place-items-center shrink-0'}, [
-              icon('ri-user-settings-line', 'text-brand-600 text-4xl')
-            ]),
+            technician.avatarThumb || technician.avatarUrl
+              ? el('img', {className: 'w-20 h-20 aspect-square rounded-full object-cover border border-slate-200 shrink-0', attrs: {src: technician.avatarThumb || technician.avatarUrl, alt: technician.name || t('الصورة الشخصية')}})
+              : el('div', {className: 'w-20 h-20 aspect-square rounded-full bg-brand-50 grid place-items-center shrink-0'}, [
+                  icon('ri-user-settings-line', 'text-brand-600 text-4xl')
+                ]),
             el('div', {className: 'flex-1 min-w-0'}, [
               el('h2', {className: 'font-bold text-2xl text-slate-900', text: technician.name || ''}),
               el('p', {className: 'muted mt-1', text: [technician.specialization ? t('فني') + ' ' + t(technician.specialization) : '', locationLabel(technician)].filter(Boolean).join(' · ')}),
@@ -616,13 +847,27 @@
             ['عدد التقييمات', technician.reviews],
             ['سنوات الخبرة', technician.experience],
             ['مهام مكتملة', technician.jobs],
-            ['سعر الزيارة يبدأ من', moneyIfPresent(price)]
+            ['سعر الخدمة يبدأ من', moneyIfPresent(price)]
           ])]),
           el('div', {className: 'flex flex-wrap gap-2 mt-6'}, [
             linkButton('booking.html?technicianId=' + encodeURIComponent(technician.id || id) + '&category=' + encodeURIComponent(technician.specialization || ''), 'احجز معه', true),
             linkButton('chat.html?technicianId=' + encodeURIComponent(technician.id || id), 'مراسلة', false)
           ])
         ]));
+        if (technician.skills || (Array.isArray(technician.serviceAreaIds) && technician.serviceAreaIds.length)) {
+          container.appendChild(el('section', {className: 'card p-5 sm:p-6 mt-6'}, [
+            el('h3', {className: 'font-bold text-lg text-slate-900', text: t('المهارات ومناطق العمل')}),
+            technician.skills ? el('p', {className: 'muted mt-3', text: technician.skills}) : null,
+            Array.isArray(technician.serviceAreaIds) && technician.serviceAreaIds.length
+              ? el('div', {className: 'flex flex-wrap gap-2 mt-4'}, technician.serviceAreaIds.map(function (areaId) {
+                  return el('span', {className: 'badge', text: window.Locations.nameFor(areaId)});
+                })) : null,
+            el('div', {className: 'mt-5'}, [detailRows([
+              ['نطاق العمل (كم)', technician.radiusKm],
+              ['سعر الخدمة الأساسي (ج.م)', moneyIfPresent(pick(technician, ['basePrice', 'price', 'visitPrice']))]
+            ])])
+          ]));
+        }
         if (Array.isArray(technician.services) && technician.services.length) {
           container.appendChild(el('section', {className: 'mt-10'}, [
             el('h3', {className: 'section-title mb-6', text: t('الخدمات والأسعار')}),
@@ -678,7 +923,6 @@
             ['طريقة الدفع', (invoice.paymentMethod || order.paymentMethod) ? canonicalLabel(invoice.paymentMethod || order.paymentMethod) : ''],
             ['حالة الدفع', (invoice.paymentStatus || order.paymentStatus) ? canonicalLabel((invoice.paymentStatus || order.paymentStatus) === 'pending' ? 'pending_payment' : (invoice.paymentStatus || order.paymentStatus)) : ''],
             ['تكلفة الخدمة', moneyIfPresent(pick(invoice, ['servicePrice', 'serviceCost']))],
-            ['رسوم الانتقال', moneyIfPresent(invoice.travelFee)],
             ['قطع غيار / مصاريف إضافية', moneyIfPresent(invoice.extraCost)],
             ['المبلغ الإجمالي', moneyIfPresent(pick(invoice, ['total', 'amount']))]
           ])])
@@ -714,7 +958,6 @@
           el('h2', {className: 'font-bold text-xl text-slate-900 mt-2', text: order.service || ''}),
           el('div', {className: 'mt-5'}, [detailRows([
             ['تكلفة الخدمة', moneyIfPresent(pick(order, ['servicePrice', 'serviceCost', 'price']))],
-            ['رسوم الانتقال', moneyIfPresent(order.travelFee)],
             ['حالة الدفع', order.paymentStatus ? canonicalLabel(order.paymentStatus === 'pending' ? 'pending_payment' : order.paymentStatus) : ''],
             ['المبلغ الإجمالي', moneyIfPresent(pick(order, ['total', 'amount']))]
           ])]),
@@ -736,26 +979,29 @@
         var rawStatus = String(tracking.status || order.status || 'pending').toLowerCase();
         var statusMap = {
           new: 'pending', pending: 'pending', waiting: 'pending',
-          accepted: 'accepted', in_progress: 'in_progress', inprogress: 'in_progress',
+          accepted: 'accepted', on_the_way: 'on_the_way', on_the_way: 'on_the_way',
           completed: 'completed', rejected: 'rejected', cancelled: 'cancelled', canceled: 'cancelled'
         };
         var status = statusMap[rawStatus] || 'pending';
         var steps = [
-          ['pending', 'قيد الانتظار', 'ri-time-line'],
-          ['accepted', 'مقبول', 'ri-checkbox-circle-line'],
-          ['in_progress', 'جاري التنفيذ', 'ri-tools-line'],
-          ['completed', 'مكتمل', 'ri-check-double-line']
+          ['pending', 'تم إرسال الطلب', 'ri-send-plane-line', order.createdAt],
+          ['accepted', 'تم قبول الطلب', 'ri-checkbox-circle-line', order.acceptedAt],
+          ['on_the_way', 'الفني في الطريق', 'ri-route-line', order.onTheWayAt],
+          ['completed', 'اكتملت الصيانة', 'ri-check-double-line', order.completedAt]
         ];
         var terminal = status === 'rejected' || status === 'cancelled';
-        var currentIndex = terminal ? -1 : steps.findIndex(function (step) { return step[0] === status; });
+        var lastStage = terminal ? (order.cancelledFromStatus || tracking.cancelledFromStatus ||
+          (order.completedAt ? 'completed' : order.onTheWayAt ? 'on_the_way' : order.acceptedAt ? 'accepted' : 'pending')) : status;
+        var currentIndex = steps.findIndex(function (step) { return step[0] === lastStage; });
         if (currentIndex < 0 && !terminal) currentIndex = 0;
         var timeline = el('ol', {className: 'order-timeline', attrs: {'aria-label': t('مراحل حالة الطلب')}},
           steps.map(function (step, index) {
-            var state = terminal ? 'is-muted' : (index < currentIndex ? 'is-done' : (index === currentIndex ? 'is-current' : 'is-upcoming'));
+            var state = index < currentIndex ? 'is-done' : (index === currentIndex ? (terminal ? 'is-muted' : 'is-current') : 'is-upcoming');
             return el('li', {className: 'order-timeline__step ' + state,
-              attrs: {'aria-current': !terminal && index === currentIndex ? 'step' : null}}, [
-              el('span', {className: 'order-timeline__marker'}, [icon(step[2], 'text-current')]),
-              el('span', {className: 'order-timeline__label', text: t(step[1])})
+              attrs: {'aria-current': index === currentIndex ? 'step' : null}}, [
+              el('span', {className: 'order-timeline__marker'}, [icon(index < currentIndex || status === 'completed' ? 'ri-check-line' : step[2], 'text-current')]),
+              el('span', {className: 'order-timeline__label', text: t(step[1])}),
+              step[3] && index <= currentIndex ? el('span', {className: 'order-timeline__time', text: formatDateTime({createdAt: step[3]})}) : null
             ]);
           }));
         var children = [
@@ -770,9 +1016,18 @@
           el('div', {className: 'mt-8'}, [timeline])
         ];
         if (terminal) {
+          var terminalText = t(status === 'rejected' ? 'تم رفض الطلب' : 'الطلب ملغي');
+          if (status === 'cancelled' && (order.cancelledAt || tracking.cancelledAt)) {
+            terminalText += ' · ' + formatDateTime({createdAt: order.cancelledAt || tracking.cancelledAt});
+          }
+          if (status === 'cancelled' && (order.cancellationReason || tracking.cancellationReason)) {
+            terminalText += ' · ' + t('سبب الإلغاء') + ': ' + (order.cancellationReason || tracking.cancellationReason);
+          }
           children.push(el('div', {className: 'mt-6 rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800 font-bold',
-            text: t(status === 'rejected' ? 'تم رفض الطلب' : 'تم إلغاء الطلب')}));
+            text: terminalText}));
         }
+        var pendingPanel = reschedulePanel(order);
+        if (pendingPanel) children.push(pendingPanel);
         children.push(el('div', {className: 'mt-6'}, [detailRows([
           ['الفني', tracking.technicianName || order.technician || order.technicianName],
           ['منطقة الخدمة', locationLabel(order)],
@@ -780,11 +1035,20 @@
           ['الموعد', formatDateTime(order)],
           ['آخر تحديث', tracking.updatedAt ? formatDateTime({createdAt: tracking.updatedAt}) : '']
         ])]));
-        children.push(el('div', {className: 'flex flex-wrap gap-2 mt-6'}, [
-          linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة', true),
-          linkButton('client-order-details.html?id=' + encodeURIComponent(id), 'تفاصيل الطلب', false),
-          linkButton('support.html?id=' + encodeURIComponent(id), 'طلب مساعدة', false)
-        ]));
+        var trackingActions = [];
+        if (!terminal) trackingActions.push(linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة', true));
+        if (!terminal && (order.technicianPhone || tracking.technicianPhone)) {
+          trackingActions.push(el('a', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+            attrs: {href: 'tel:' + (order.technicianPhone || tracking.technicianPhone)}, text: t('اتصال بالفني')}));
+        }
+        trackingActions.push(linkButton('client-order-details.html?id=' + encodeURIComponent(id), 'تفاصيل الطلب', false));
+        if (status === 'completed' && !order.reviewed) {
+          trackingActions.push(linkButton('rating.html?id=' + encodeURIComponent(id), 'تقييم الفني', true));
+        }
+        var reschedule = rescheduleButton(order);
+        if (reschedule) trackingActions.push(reschedule);
+        trackingActions.push(linkButton('support.html?id=' + encodeURIComponent(id), 'طلب مساعدة', false));
+        children.push(el('div', {className: 'flex flex-wrap gap-2 mt-6'}, trackingActions));
         container.appendChild(el('article', {className: 'card p-5 sm:p-6'}, children));
       }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
@@ -803,9 +1067,30 @@
           el('p', {className: 'muted mt-1', text: [order.service || '', t('رقم الطلب') + ' #' + (order.id || id)].filter(Boolean).join(' · ')}),
           order.status !== 'completed'
             ? el('p', {className: 'hint mt-3', text: t('يمكن تقييم الفني بعد اكتمال الطلب.')})
-            : (order.reviewed ? el('p', {className: 'hint mt-3', text: t('تم إرسال تقييم لهذا الطلب بالفعل.')}) : null)
+            : (order.reviewed ? el('p', {className: 'hint mt-3', text: t('لقد قيّمت هذا الطلب، ويمكنك تحديث تقييمك.')}) : null)
         ]));
-        setFormEnabled('rating-form', order.status === 'completed' && !order.reviewed);
+        var ratingForm = document.getElementById('rating-form');
+        if (order.review) {
+          if (ratingForm) {
+            ratingForm.dataset.endpoint = '/reviews/' + order.review.id;
+            ratingForm.dataset.method = 'PATCH';
+            ratingForm.dataset.success = 'تم تحديث تقييمك';
+            var ratingInput = ratingForm.elements.rating;
+            if (ratingInput) ratingInput.value = order.review.rating;
+            ['qualityRating', 'punctualityRating', 'cleanlinessRating', 'valueRating'].forEach(function (key) {
+              if (ratingForm.elements[key] && order.review[key]) ratingForm.elements[key].value = order.review[key];
+            });
+            if (ratingForm.elements.comment) ratingForm.elements.comment.value = order.review.comment || '';
+            ratingForm.querySelectorAll('[data-stars] .star-btn').forEach(function (btn) {
+              var active = Number(btn.dataset.value) <= Number(order.review.rating);
+              btn.classList.toggle('active', active);
+              btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            var submitBtn = ratingForm.querySelector('[type="submit"]');
+            if (submitBtn) submitBtn.textContent = t('تحديث التقييم');
+          }
+        }
+        setFormEnabled('rating-form', order.status === 'completed');
       }, [{href: window.Auth && window.Auth.role() === 'technician' ? 'nearby-orders.html' : 'client-orders.html', label: window.Auth && window.Auth.role() === 'technician' ? 'الطلبات القريبة' : 'طلباتي'}]);
     });
 
@@ -834,12 +1119,12 @@
             ['الموعد', formatDateTime(order)]
           ])]),
           el('div', {className: 'flex flex-wrap gap-2 mt-6'}, [
-            el('button', {
-              className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+            order.status === 'accepted' ? el('button', {
+              className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
               attrs: {type: 'button'},
-              dataset: {action: 'order-status', id: order.id || id, status: 'in_progress', statusAr: 'قيد التنفيذ'},
-              text: t('تحديث: قيد التنفيذ')
-            }),
+              dataset: {action: 'order-status', id: order.id || id, status: 'on_the_way', statusAr: 'الفني في الطريق'},
+              text: t('أنا في الطريق')
+            }) : null,
             linkButton('chat.html?id=' + encodeURIComponent(id), 'دردشة مع العميل', false),
             linkButton('contact.html', 'طلب دعم', false)
           ])
@@ -859,7 +1144,7 @@
             checklist.appendChild(el('p', {className: 'muted', text: t('اكتب خطوات العمل المنفذة في تقرير المعاينة بالأسفل.')}));
           }
         }
-        setFormEnabled('task-form', true);
+        setFormEnabled('task-form', order.status === 'on_the_way' || order.status === 'completed');
       }, [{href: 'nearby-orders.html', label: 'الطلبات القريبة'}]);
     });
 
@@ -906,7 +1191,7 @@
       window.Dom.loading(container, 2);
       window.Api.get('/service-requests').then(function (result) {
         var orders = normalizeList(result).filter(function (order) {
-          return ['accepted', 'in_progress', 'pending', 'completed'].indexOf(String(order.status || '').toLowerCase()) !== -1;
+          return ['accepted', 'on_the_way', 'pending', 'completed'].indexOf(String(order.status || '').toLowerCase()) !== -1;
         });
         window.Dom.clear(container);
         container.removeAttribute('aria-busy');
@@ -929,6 +1214,757 @@
       if (node) container.appendChild(node);
       else window.Dom.empty(container, 'لا توجد بيانات لعرضها.', actions);
     }, actions);
+  }
+
+  function withdrawalStatusLabel(status) {
+    return t({pending: 'قيد المراجعة', approved: 'تمت الموافقة', transferred: 'تم التحويل',
+      completed: 'تم التحويل', rejected: 'مرفوض', cancelled: 'ملغي'}[status] || status || '');
+  }
+  function payoutSummaryText(method, details) {
+    details = details || {};
+    if (['vodafone_cash','orange_cash','etisalat_cash','we_pay'].indexOf(method) !== -1) return details.walletPhone || '';
+    if (method === 'instapay') return details.instapayAccount || '';
+    if (method === 'bank_transfer') return [details.bankName, details.bankAccount].filter(Boolean).join(' · ');
+    return details.account || '';
+  }
+  function field(label, input) {
+    return el('div', {}, [el('label', {className: 'label', text: t(label), attrs: {for: input.id}}), input]);
+  }
+  function textInput(id, name, placeholder, attrs) {
+    return el('input', {className: 'input', attrs: Object.assign({
+      id: id, name: name, type: 'text', placeholder: t(placeholder), 'aria-label': t(placeholder)
+    }, attrs || {})});
+  }
+  function renderWithdrawalCenters() {
+    document.querySelectorAll('[data-withdrawal-center]').forEach(function (container) {
+      var suffix = container.getAttribute('data-withdrawal-center') || 'main';
+      var showPayoutSettings = container.hasAttribute('data-payout-settings');
+      window.Dom.loading(container, 3);
+      Promise.all([
+        window.Api.get('/technicians/me'),
+        window.Api.get('/withdrawals').catch(function () { return []; })
+      ]).then(function (results) {
+        var tech = results[0] || {};
+        var withdrawals = normalizeList(results[1]);
+        var stats = tech.stats || {};
+        var available = pick(tech, ['availableBalance']) !== '' ? tech.availableBalance : stats.availableBalance;
+        var pending = pick(tech, ['pendingWithdrawal']) !== '' ? tech.pendingWithdrawal : stats.pendingWithdrawal;
+        var withdrawn = pick(tech, ['totalWithdrawn']) !== '' ? tech.totalWithdrawn : stats.totalWithdrawn;
+        var payout = tech.payoutMethods || {};
+        var masked = tech.payoutMethodsMasked || {};
+        window.Dom.clear(container);
+        container.removeAttribute('aria-busy');
+        container.appendChild(profileMetricCards([
+          ['الرصيد المتاح للسحب', moneyIfPresent(available), 'ri-wallet-3-line'],
+          ['المبلغ قيد المراجعة', moneyIfPresent(pending), 'ri-time-line'],
+          ['إجمالي المسحوب', moneyIfPresent(withdrawn), 'ri-bank-card-line']
+        ]));
+
+        var form = el('form', {className: 'card p-5 sm:p-6', attrs: {id: 'withdrawal-form-' + suffix}});
+        var amount = textInput('withdrawal-amount-' + suffix, 'amount', 'أدخل مبلغ السحب',
+          {type: 'number', min: '0.01', step: '0.01', required: '', inputmode: 'decimal'});
+        var method = el('select', {className: 'input', attrs: {
+          id: 'withdrawal-method-' + suffix, name: 'method', required: '', 'aria-label': t('وسيلة السحب')
+        }}, [
+          el('option', {text: t('اختر...'), attrs: {value: ''}}),
+          el('option', {text: t('فودافون كاش'), attrs: {value: 'vodafone_cash'}}),
+          el('option', {text: t('أورانج كاش'), attrs: {value: 'orange_cash'}}),
+          el('option', {text: t('اتصالات كاش'), attrs: {value: 'etisalat_cash'}}),
+          el('option', {text: t('وي باي'), attrs: {value: 'we_pay'}}),
+          el('option', {text: t('إنستا باي'), attrs: {value: 'instapay'}}),
+          el('option', {text: t('تحويل بنكي'), attrs: {value: 'bank_transfer'}})
+        ]);
+        var wallet = textInput('withdrawal-wallet-' + suffix, 'walletPhone',
+          'أدخل رقم المحفظة الإلكترونية', {type: 'tel', inputmode: 'tel', autocomplete: 'tel'});
+        var walletLabel = null;
+        var instapay = textInput('withdrawal-instapay-' + suffix, 'instapayAccount',
+          'أدخل رقم الهاتف أو عنوان إنستا باي', {autocomplete: 'off'});
+        instapay.value = payout.instapay || '';
+        var bankName = textInput('withdrawal-bank-name-' + suffix, 'bankName', 'أدخل اسم البنك');
+        bankName.value = payout.bankName || '';
+        var bankAccount = textInput('withdrawal-bank-account-' + suffix, 'bankAccount',
+          'أدخل رقم الحساب أو IBAN', {autocomplete: 'off', dir: 'ltr'});
+        bankAccount.value = payout.bankAccount || '';
+        var holder = textInput('withdrawal-holder-' + suffix, 'accountHolderName',
+          'أدخل اسم صاحب الحساب', {required: '', autocomplete: 'name'});
+        holder.value = payout.accountHolderName || tech.name || tech.fullName || '';
+        var note = textInput('withdrawal-note-' + suffix, 'note', 'ملاحظة اختيارية عن طلب السحب');
+        var groups = {
+          wallet: el('div', {}, [field('رقم المحفظة الإلكترونية', wallet)]),
+          instapay: el('div', {}, [field('رقم الهاتف أو عنوان إنستا باي', instapay)]),
+          bank_transfer: el('div', {className: 'grid md:grid-cols-2 gap-6'}, [
+            field('اسم البنك', bankName), field('رقم الحساب أو IBAN', bankAccount)
+          ])
+        };
+        walletLabel = groups.wallet.querySelector('label');
+        Object.keys(groups).forEach(function (key) { groups[key].classList.add('hidden'); });
+        var submit = el('button', {className: 'btn btn-primary w-full transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          text: t('تقديم طلب السحب'), attrs: {type: 'submit'}});
+        form.appendChild(el('h3', {className: 'font-bold text-lg text-slate-900 inline-flex items-center gap-2'}, [
+          icon('ri-wallet-3-line', 'text-brand-600'), document.createTextNode(t('طلب سحب الأرباح'))
+        ]));
+        form.appendChild(el('p', {className: 'muted mt-2', text: t('اختر وسيلة الاستلام وأدخل بياناتها، وسيُحجز المبلغ من رصيدك المتاح حتى مراجعة الطلب.')}));
+        form.appendChild(el('div', {className: 'grid md:grid-cols-2 gap-6 mt-6'}, [
+          field('المبلغ (ج.م)', amount), field('وسيلة السحب', method)
+        ]));
+        Object.keys(groups).forEach(function (key) {
+          groups[key].classList.add('mt-6'); form.appendChild(groups[key]);
+        });
+        form.appendChild(el('div', {className: 'grid md:grid-cols-2 gap-6 mt-6'}, [
+          field('اسم صاحب الحساب', holder), field('ملاحظة (اختياري)', note)
+        ]));
+        form.appendChild(el('div', {className: 'mt-6'}, [submit]));
+        method.addEventListener('change', function () {
+          var walletFields = {vodafone_cash: 'vodafoneCash', orange_cash: 'orangeCash',
+            etisalat_cash: 'etisalatCash', we_pay: 'wePay'};
+          var isWallet = Boolean(walletFields[method.value]);
+          Object.keys(groups).forEach(function (key) {
+            groups[key].classList.toggle('hidden', key !== (isWallet ? 'wallet' : method.value));
+          });
+          if (isWallet) {
+            walletLabel.textContent = t('رقم محفظة') + ' ' + canonicalLabel(method.value);
+            wallet.placeholder = t('أدخل رقم محفظة') + ' ' + canonicalLabel(method.value);
+            wallet.setAttribute('aria-label', wallet.placeholder);
+            wallet.value = payout[walletFields[method.value]] || '';
+          }
+          wallet.required = isWallet;
+          instapay.required = method.value === 'instapay';
+          bankName.required = method.value === 'bank_transfer';
+          bankAccount.required = method.value === 'bank_transfer';
+        });
+        form.addEventListener('submit', function (event) {
+          event.preventDefault();
+          var value = Number(amount.value);
+          if (!value || value <= 0) { window.UI.toast(t('أدخل مبلغ سحب صحيحًا أكبر من صفر.'), 'error'); return; }
+          if (hasValue(available) && value > Number(available)) {
+            window.UI.toast(t('مبلغ السحب أكبر من الرصيد المتاح للسحب.'), 'error'); return;
+          }
+          var details = {};
+          if (['vodafone_cash','orange_cash','etisalat_cash','we_pay'].indexOf(method.value) !== -1) details.walletPhone = wallet.value.trim();
+          if (method.value === 'instapay') details.instapayAccount = instapay.value.trim();
+          if (method.value === 'bank_transfer') {
+            details.bankName = bankName.value.trim(); details.bankAccount = bankAccount.value.trim();
+          }
+          submit.disabled = true;
+          window.Api.post('/withdrawals', {
+            amount: value, method: method.value, payoutDetails: details,
+            accountHolderName: holder.value.trim(), note: note.value.trim()
+          }).then(function (result) {
+            window.UI.toast(t(result.message || 'تم إرسال طلب سحب الأرباح وهو قيد المراجعة'));
+            renderDynamic();
+          }).catch(function (error) {
+            submit.disabled = false;
+            window.UI.toast(t(error.message || 'تعذر إرسال طلب السحب.'), 'error');
+          });
+        });
+
+        var history = el('section', {className: 'card p-5 sm:p-6'}, [
+          el('h3', {className: 'font-bold text-lg text-slate-900 inline-flex items-center gap-2'}, [
+            icon('ri-file-list-3-line', 'text-brand-600'), document.createTextNode(t('طلبات السحب'))
+          ])
+        ]);
+        if (!withdrawals.length) {
+          history.appendChild(el('p', {className: 'muted mt-4', text: t('لا توجد طلبات سحب بعد.')}));
+        } else {
+          var list = el('div', {className: 'space-y-4 mt-6'});
+          withdrawals.slice(0, 6).forEach(function (item) {
+            var summary = payoutSummaryText(item.method, item.payoutDetailsMasked);
+            list.appendChild(el('article', {className: 'bg-slate-50 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4'}, [
+              el('div', {className: 'min-w-0'}, [
+                el('b', {className: 'text-slate-900', text: t('طلب سحب') + ' #' + item.id + ' · ' + window.UI.money(item.amount)}),
+                el('p', {className: 'hint mt-1 break-words', text: [canonicalLabel(item.method), summary,
+                  formatDateTime(item)].filter(Boolean).join(' · ')})
+              ]),
+              el('div', {className: 'flex flex-wrap items-center gap-2'}, [
+                el('span', {className: 'badge ' + (item.status === 'transferred' || item.status === 'completed' ? 'badge-green' :
+                  item.status === 'cancelled' || item.status === 'rejected' ? 'badge-gray' : 'badge-orange'),
+                  text: withdrawalStatusLabel(item.status)}),
+                item.status === 'pending'
+                  ? el('button', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+                      text: t('إلغاء طلب السحب'), attrs: {type: 'button'},
+                      dataset: {withdrawalCancel: String(item.id)}}) : null
+              ])
+            ]));
+          });
+          history.appendChild(list);
+        }
+        container.appendChild(el('div', {className: 'grid lg:grid-cols-2 gap-6 mt-6'}, [form, history]));
+
+        if (showPayoutSettings) {
+          var payoutForm = el('form', {className: 'card p-5 sm:p-6 mt-6', attrs: {id: 'payout-methods-form'}});
+          var pVodafone = textInput('payout-vodafone', 'vodafoneCash', 'أدخل رقم محفظة فودافون كاش', {type: 'tel', inputmode: 'tel'});
+          pVodafone.value = payout.vodafoneCash || '';
+          var pOrange = textInput('payout-orange', 'orangeCash', 'أدخل رقم محفظة أورانج كاش', {type: 'tel', inputmode: 'tel'});
+          pOrange.value = payout.orangeCash || '';
+          var pEtisalat = textInput('payout-etisalat', 'etisalatCash', 'أدخل رقم محفظة اتصالات كاش', {type: 'tel', inputmode: 'tel'});
+          pEtisalat.value = payout.etisalatCash || '';
+          var pWePay = textInput('payout-wepay', 'wePay', 'أدخل رقم محفظة وي باي', {type: 'tel', inputmode: 'tel'});
+          pWePay.value = payout.wePay || '';
+          var pInstapay = textInput('payout-instapay', 'instapay', 'أدخل رقم الهاتف أو عنوان إنستا باي');
+          pInstapay.value = payout.instapay || '';
+          var pBankName = textInput('payout-bank-name', 'bankName', 'أدخل اسم البنك');
+          pBankName.value = payout.bankName || '';
+          var pBankAccount = textInput('payout-bank-account', 'bankAccount', 'أدخل رقم الحساب أو IBAN', {dir: 'ltr'});
+          pBankAccount.value = payout.bankAccount || '';
+          var pHolder = textInput('payout-holder', 'accountHolderName', 'أدخل اسم صاحب الحساب');
+          pHolder.value = payout.accountHolderName || '';
+          var payoutSubmit = el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+            text: t('حفظ وسائل الاستلام'), attrs: {type: 'submit'}});
+          payoutForm.appendChild(el('h3', {className: 'font-bold text-lg text-slate-900 inline-flex items-center gap-2'}, [
+            icon('ri-bank-card-line', 'text-brand-600'), document.createTextNode(t('وسائل استلام الأرباح المفضلة'))
+          ]));
+          payoutForm.appendChild(el('p', {className: 'muted mt-2', text: t('تُستخدم لتعبئة طلب السحب تلقائيًا، ولا تظهر في ملفك العام.')}));
+          if (masked.vodafoneCash || masked.orangeCash || masked.etisalatCash || masked.wePay || masked.instapay || masked.bankAccount) {
+            payoutForm.appendChild(el('p', {className: 'hint mt-3', text: [
+              masked.vodafoneCash ? t('فودافون كاش') + ': ' + masked.vodafoneCash : '',
+              masked.orangeCash ? t('أورانج كاش') + ': ' + masked.orangeCash : '',
+              masked.etisalatCash ? t('اتصالات كاش') + ': ' + masked.etisalatCash : '',
+              masked.wePay ? t('وي باي') + ': ' + masked.wePay : '',
+              masked.instapay ? t('إنستا باي') + ': ' + masked.instapay : '',
+              masked.bankAccount ? t('تحويل بنكي') + ': ' + masked.bankAccount : ''
+            ].filter(Boolean).join(' · ')}));
+          }
+          payoutForm.appendChild(el('div', {className: 'grid md:grid-cols-2 gap-6 mt-6'}, [
+            field('رقم محفظة فودافون كاش', pVodafone),
+            field('رقم محفظة أورانج كاش', pOrange),
+            field('رقم محفظة اتصالات كاش', pEtisalat),
+            field('رقم محفظة وي باي', pWePay),
+            field('رقم الهاتف أو عنوان إنستا باي', pInstapay),
+            field('اسم البنك', pBankName),
+            field('رقم الحساب أو IBAN', pBankAccount),
+            field('اسم صاحب الحساب', pHolder)
+          ]));
+          payoutForm.appendChild(el('div', {className: 'mt-6'}, [payoutSubmit]));
+          payoutForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            payoutSubmit.disabled = true;
+            window.Api.patch('/technicians/me', {payoutMethods: {
+              vodafoneCash: pVodafone.value.trim(), orangeCash: pOrange.value.trim(), etisalatCash: pEtisalat.value.trim(), wePay: pWePay.value.trim(), instapay: pInstapay.value.trim(),
+              bankName: pBankName.value.trim(), bankAccount: pBankAccount.value.trim(),
+              accountHolderName: pHolder.value.trim()
+            }}).then(function () {
+              window.UI.toast(t('تم حفظ وسائل استلام الأرباح'));
+              renderDynamic();
+            }).catch(function (error) {
+              payoutSubmit.disabled = false;
+              window.UI.toast(t(error.message || 'تعذر حفظ وسائل الاستلام.'), 'error');
+            });
+          });
+          container.appendChild(payoutForm);
+        }
+      }).catch(function (error) {
+        window.Dom.error(container, error.message, renderWithdrawalCenters);
+      });
+    });
+  }
+  var withdrawalCancelBound = false;
+  function bindWithdrawalCancel() {
+    if (withdrawalCancelBound) return;
+    withdrawalCancelBound = true;
+    document.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-withdrawal-cancel]');
+      if (!button || button.disabled) return;
+      button.disabled = true;
+      window.Api.patch('/withdrawals/' + encodeURIComponent(button.getAttribute('data-withdrawal-cancel')) + '/cancel', {})
+        .then(function (result) {
+          window.UI.toast(t(result.message || 'تم إلغاء طلب السحب وعاد المبلغ إلى رصيدك المتاح'));
+          renderDynamic();
+        }).catch(function (error) {
+          button.disabled = false;
+          window.UI.toast(t(error.message || 'تعذر إلغاء طلب السحب.'), 'error');
+        });
+    });
+  }
+
+  function renderScheduleCenters() {
+    document.querySelectorAll('[data-schedule-center]').forEach(function (container) {
+      window.Dom.loading(container, 3);
+      window.Api.get('/service-requests').then(function (result) {
+        var orders = normalizeList(result).filter(function (order) {
+          return ['accepted', 'on_the_way', 'completed', 'cancelled'].indexOf(order.status) !== -1;
+        }).sort(function (a, b) { return String(a.date + a.time).localeCompare(String(b.date + b.time)); });
+        var today = new Date(); today.setHours(0, 0, 0, 0);
+        function dateKey(date) {
+          return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+        }
+        var state = {range: 'today', status: '', query: '', day: ''};
+        window.Dom.clear(container); container.removeAttribute('aria-busy');
+        var active = orders.filter(function (order) { return ['accepted', 'on_the_way'].indexOf(order.status) !== -1; });
+        container.appendChild(profileMetricCards([
+          ['مهام اليوم', active.filter(function (o) { return o.date === dateKey(today); }).length, 'ri-calendar-line'],
+          ['مهام قادمة', active.filter(function (o) { return o.date > dateKey(today); }).length, 'ri-time-line'],
+          ['مهام مكتملة', orders.filter(function (o) { return o.status === 'completed'; }).length, 'ri-checkbox-circle-line'],
+          ['مواعيد تحتاج تأكيد إعادة جدولة', orders.filter(function (o) { return o.pendingReschedule; }).length, 'ri-calendar-check-line']
+        ]));
+        var controls = el('section', {className: 'card p-5 sm:p-6 mt-6'});
+        var rangeButtons = [['today', 'اليوم'], ['tomorrow', 'غدًا'], ['week', 'هذا الأسبوع'], ['all', 'الكل']].map(function (item) {
+          return el('button', {className: 'tab-btn transition-all duration-200 ease-out' + (state.range === item[0] ? ' active' : ''),
+            attrs: {type: 'button'}, text: t(item[1]), dataset: {scheduleRange: item[0]}});
+        });
+        var statusSelect = el('select', {className: 'input', attrs: {'aria-label': t('حالة المهمة')}}, [
+          el('option', {text: t('كل الحالات'), attrs: {value: ''}}),
+          el('option', {text: t('تم قبول الطلب'), attrs: {value: 'accepted'}}),
+          el('option', {text: t('الفني في الطريق'), attrs: {value: 'on_the_way'}}),
+          el('option', {text: t('اكتملت الصيانة'), attrs: {value: 'completed'}}),
+          el('option', {text: t('الطلب ملغي'), attrs: {value: 'cancelled'}})
+        ]);
+        var search = el('input', {className: 'input', attrs: {type: 'search', name: 'scheduleQuery',
+          placeholder: t('ابحث بالعميل أو الخدمة أو المنطقة...'), 'aria-label': t('ابحث بالعميل أو الخدمة أو المنطقة...'),
+          autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false'}});
+        controls.appendChild(el('div', {className: 'flex flex-wrap gap-2'}, rangeButtons));
+        controls.appendChild(el('div', {className: 'grid md:grid-cols-2 gap-4 mt-4'}, [search, statusSelect]));
+        var calendar = el('div', {className: 'grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 mt-6'});
+        for (var i = 0; i < 7; i += 1) {
+          (function (offset) {
+            var day = new Date(today); day.setDate(today.getDate() + offset);
+            var key = dateKey(day);
+            var count = active.filter(function (o) { return o.date === key; }).length;
+            calendar.appendChild(el('button', {className: 'rounded-2xl border border-slate-200 p-4 text-center transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md',
+              attrs: {type: 'button'}, dataset: {scheduleDay: key}}, [
+              el('b', {className: 'block text-slate-900', text: day.toLocaleDateString(window.I18n.getLanguage() === 'en' ? 'en-GB' : 'ar-EG', {weekday: 'short'})}),
+              el('span', {className: 'hint block mt-1', text: key}),
+              el('span', {className: 'badge mt-2', text: count + ' ' + t('مهام')})
+            ]));
+          })(i);
+        }
+        controls.appendChild(calendar);
+        container.appendChild(controls);
+        var list = el('div', {className: 'space-y-6 mt-6'});
+        container.appendChild(list);
+        function draw() {
+          var tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+          var weekEnd = new Date(today); weekEnd.setDate(today.getDate() + 7);
+          var filtered = orders.filter(function (order) {
+            if (state.day && order.date !== state.day) return false;
+            if (!state.day && state.range === 'today' && order.date !== dateKey(today)) return false;
+            if (!state.day && state.range === 'tomorrow' && order.date !== dateKey(tomorrow)) return false;
+            if (!state.day && state.range === 'week' && (order.date < dateKey(today) || order.date >= dateKey(weekEnd))) return false;
+            if (state.status && order.status !== state.status) return false;
+            if (!state.status && state.range !== 'all' && order.status === 'cancelled') return false;
+            if (state.query && searchText([order.customer, order.service, locationLabel(order), order.address]).indexOf(state.query) === -1) return false;
+            return true;
+          });
+          window.Dom.clear(list);
+          var conflicts = {};
+          active.forEach(function (order) {
+            var key = order.date + ' ' + order.time;
+            conflicts[key] = (conflicts[key] || 0) + 1;
+          });
+          var conflictKeys = Object.keys(conflicts).filter(function (key) { return conflicts[key] > 1; });
+          if (conflictKeys.length) {
+            list.appendChild(el('div', {className: 'rounded-2xl border border-red-200 bg-red-50 p-5 font-bold text-red-800',
+              text: t('تنبيه تعارض: توجد مهام مقبولة متداخلة في الوقت نفسه') + ' · ' + conflictKeys.join('، ')}));
+          }
+          if (!filtered.length) { window.Dom.empty(list, 'لا توجد مهام مطابقة في هذا النطاق.'); return; }
+          filtered.forEach(function (order) { list.appendChild(appointmentCard(order)); });
+        }
+        rangeButtons.forEach(function (button) {
+          button.addEventListener('click', function () {
+            state.range = button.getAttribute('data-schedule-range'); state.day = '';
+            rangeButtons.forEach(function (b) { b.classList.toggle('active', b === button); });
+            draw();
+          });
+        });
+        calendar.querySelectorAll('[data-schedule-day]').forEach(function (button) {
+          button.addEventListener('click', function () { state.day = button.getAttribute('data-schedule-day'); draw(); });
+        });
+        statusSelect.addEventListener('change', function () { state.status = statusSelect.value; draw(); });
+        search.addEventListener('input', function () { state.query = search.value.trim().toLowerCase(); draw(); });
+        draw();
+      }).catch(function (error) {
+        window.Dom.error(container, error.message, renderScheduleCenters);
+      });
+    });
+  }
+
+  function previousOrderCard(order, role) {
+    var finishedAt = order.status === 'completed' ? order.completedAt : order.cancelledAt;
+    var actions = [
+      linkButton((role === 'technician' ? 'technician-order-details.html' : 'client-order-details.html') +
+        '?id=' + encodeURIComponent(order.id), 'تفاصيل الطلب', false)
+    ];
+    if (role === 'customer') {
+      actions.push(linkButton('tracking.html?id=' + encodeURIComponent(order.id), 'متابعة حالة الطلب', false));
+      if (order.status === 'completed' && !order.reviewed) {
+        actions.push(linkButton('rating.html?id=' + encodeURIComponent(order.id), 'تقييم الفني', false));
+      }
+      var rebook = 'booking.html?category=' + encodeURIComponent(order.category || '') +
+        (order.serviceId ? '&serviceId=' + encodeURIComponent(order.serviceId) : '') +
+        (order.technicianId ? '&technicianId=' + encodeURIComponent(order.technicianId) : '');
+      actions.push(linkButton(rebook, 'اطلب الخدمة مرة أخرى', true));
+    }
+    return el('article', {className: 'card p-5 sm:p-6 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md',
+      dataset: {orderCard: '', status: order.status, category: order.category || '', location: locationValue(order),
+        search: searchText([order.service, order.customer, order.technician, locationLabel(order), order.desc])}}, [
+      el('div', {className: 'flex flex-wrap items-start justify-between gap-4'}, [
+        el('div', {}, [
+          el('span', {className: 'hint', text: t('رقم الطلب') + ' #' + order.id}),
+          el('h3', {className: 'font-bold text-lg text-slate-900 mt-1', text: order.service || ''}),
+          el('p', {className: 'muted mt-1', text: [role === 'technician' ? order.customer : order.technician,
+            locationLabel(order), formatDateTime(order)].filter(Boolean).join(' · ')})
+        ]),
+        window.UI.statusBadge(order.status, order.statusAr)
+      ]),
+      order.desc ? el('p', {className: 'muted mt-4', text: order.desc}) : null,
+      el('div', {className: 'flex flex-wrap gap-2 mt-4'}, [
+        finishedAt ? el('span', {className: 'badge', text: t(order.status === 'completed' ? 'تاريخ الإتمام' : 'تاريخ الإلغاء') +
+          ': ' + formatDateTime({createdAt: finishedAt})}) : null,
+        hasValue(order.total) ? el('span', {className: 'badge', text: window.UI.money(order.total)}) : null,
+        role === 'technician' && hasValue(order.netEarnings) ? el('span', {className: 'badge', text: t('صافي أرباح الفني 95%') + ': ' + window.UI.money(order.netEarnings)}) : null,
+        order.paymentMethod ? el('span', {className: 'badge', text: canonicalLabel(order.paymentMethod)}) : null,
+        order.review ? el('span', {className: 'badge', text: t('تقييم العميل') + ' ' + order.review.rating}) : null
+      ]),
+      order.review && order.review.comment ? el('p', {className: 'muted mt-3', text: order.review.comment}) : null,
+      order.cancellationReason ? el('p', {className: 'muted mt-3', text: t('سبب الإلغاء') + ': ' + order.cancellationReason}) : null,
+      el('div', {className: 'flex flex-wrap gap-2 mt-6'}, actions)
+    ]);
+  }
+  function skeletonCards(count) {
+    var wrap = el('div', {className: 'space-y-4', attrs: {'aria-busy': 'true'}});
+    for (var i = 0; i < (count || 3); i += 1) wrap.appendChild(window.Dom.skeletonCard());
+    return wrap;
+  }
+  function emptyState(message, iconName) {
+    return el('div', {className: 'card state-box text-center p-6'}, [
+      el('span', {className: 'icon-box mx-auto'}, [icon(iconName || 'ri-inbox-line', 'text-slate-400')]),
+      el('p', {className: 'muted mt-3', text: t(message)})
+    ]);
+  }
+  function errorState(message) {
+    return el('div', {className: 'card state-box text-center p-6', attrs: {role: 'alert'}}, [
+      el('span', {className: 'icon-box mx-auto'}, [icon('ri-error-warning-line', 'text-slate-400')]),
+      el('p', {className: 'muted mt-3', text: t(message || 'تعذر تحميل البيانات')})
+    ]);
+  }
+  function complaintStatusLabel(complaint) {
+    return t(complaint.statusLabel || ({new: 'جديدة', under_review: 'قيد المراجعة', resolved: 'تم الحل', rejected: 'مرفوضة'}[complaint.status] || complaint.status || ''));
+  }
+  function renderSupportCenter() {
+    var tabs = document.querySelectorAll('[data-support-tab]');
+    if (!tabs.length) return;
+    var role = window.Auth ? window.Auth.role() : '';
+    function show(name) {
+      tabs.forEach(function (tab) { tab.classList.toggle('active', tab.dataset.supportTab === name); });
+      document.querySelectorAll('[data-support-panel]').forEach(function (panel) {
+        panel.classList.toggle('hidden', panel.dataset.supportPanel !== name);
+      });
+    }
+    tabs.forEach(function (tab) { tab.addEventListener('click', function () { show(tab.dataset.supportTab); }); });
+    if (role === 'technician') {
+      var newTab = document.querySelector('[data-support-tab="new"]');
+      if (newTab) newTab.classList.add('hidden');
+      show('previous');
+    }
+    var orderSelect = document.getElementById('orderId');
+    if (orderSelect && role !== 'technician' && !orderSelect.dataset.ready) {
+      orderSelect.dataset.ready = '1';
+      window.Api.get('/service-requests').then(function (orders) {
+        (Array.isArray(orders) ? orders : []).forEach(function (order) {
+          orderSelect.appendChild(el('option', {value: order.id,
+            text: (order.service || t('طلب صيانة')) + ' #' + order.id + ' · ' + (order.statusAr || order.status || '')}));
+        });
+        var wanted = query('id') || query('orderId');
+        if (wanted) orderSelect.value = wanted;
+      }).catch(function () {});
+    }
+    var attachment = document.getElementById('attachment');
+    if (attachment) attachment.addEventListener('change', function () {
+      var preview = document.getElementById('attachment-preview');
+      var file = attachment.files && attachment.files[0];
+      if (preview && file && file.type.indexOf('image/') === 0) {
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('hidden');
+      }
+    });
+    document.querySelectorAll('[data-support-center]').forEach(function (container) {
+      if (container.dataset.ready) return;
+      container.dataset.ready = '1';
+      var state = {items: [], tab: 'all', query: ''};
+      var tabDefs = [['all', 'الكل'], ['new', 'جديدة'], ['under_review', 'قيد المراجعة'], ['resolved', 'تم الحل'], ['rejected', 'مرفوضة']];
+      var tabBar = el('div', {className: 'flex flex-wrap gap-2'});
+      var search = el('input', {className: 'input lg:max-w-sm', type: 'search', name: 'complaintQuery',
+        placeholder: t('ابحث في الشكاوى...'), autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false',
+        'aria-label': t('ابحث في الشكاوى...')});
+      var list = el('div', {className: 'space-y-4 mt-6'});
+      function draw() {
+        tabBar.replaceChildren.apply(tabBar, tabDefs.map(function (def) {
+          var count = def[0] === 'all' ? state.items.length : state.items.filter(function (item) { return item.status === def[0]; }).length;
+          return el('button', {type: 'button', className: 'tab-btn transition-all duration-200 ease-out' + (state.tab === def[0] ? ' active' : ''),
+            dataset: {complaintTab: def[0]}, text: t(def[1]) + ' (' + count + ')',
+            onclick: function () { state.tab = def[0]; draw(); }});
+        }));
+        var items = state.items.filter(function (item) {
+          if (state.tab !== 'all' && item.status !== state.tab) return false;
+          return !state.query || searchText([item.id, item.title, item.type, item.details, item.service, item.technician, item.customer]).indexOf(state.query) !== -1;
+        });
+        if (!items.length) {
+          list.replaceChildren(emptyState('لا توجد شكاوى سابقة مطابقة.', 'ri-customer-service-2-line'));
+          return;
+        }
+        list.replaceChildren.apply(list, items.map(function (item) {
+          var detail = el('div', {className: 'hidden mt-4 space-y-4'});
+          var replyBox = el('textarea', {className: 'input', rows: '3', placeholder: t('اكتب ردك...'), 'aria-label': t('اكتب ردك...')});
+          var replyFile = el('input', {className: 'input', type: 'file', accept: 'image/*', 'aria-label': t('إرفاق صورة')});
+          var open = ['resolved', 'rejected'].indexOf(item.status) === -1;
+          detail.appendChild(el('p', {className: 'muted', text: item.details || ''}));
+          if (item.attachmentData) detail.appendChild(el('img', {src: item.attachmentData, alt: t('مرفق الشكوى'), className: 'max-h-56 rounded-2xl border border-slate-200 object-cover'}));
+          else if (item.attachmentName) detail.appendChild(el('p', {className: 'hint', text: t('المرفق') + ': ' + item.attachmentName}));
+          (item.replies || []).forEach(function (reply) {
+            detail.appendChild(el('div', {className: 'bg-slate-50 border border-slate-200/80 rounded-2xl p-4'}, [
+              el('b', {className: 'text-slate-900', text: (reply.authorName || t('الدعم')) + ' · ' + formatDateTime(reply)}),
+              el('p', {className: 'muted mt-1', text: reply.message || ''}),
+              reply.attachmentData ? el('img', {src: reply.attachmentData, alt: t('مرفق الرد'), className: 'mt-3 max-h-48 rounded-2xl border border-slate-200 object-cover'}) : null
+            ]));
+          });
+          if (open) {
+            detail.appendChild(el('div', {className: 'space-y-3'}, [replyBox, replyFile,
+              el('button', {type: 'button', className: 'btn btn-primary', text: t('إرسال الرد'), onclick: function (event) {
+                var btn = event.currentTarget;
+                if (!replyBox.value.trim()) { window.UI.toast(t('اكتب ردك أولًا.'), 'error'); return; }
+                btn.disabled = true;
+                var payload = {message: replyBox.value.trim()};
+                var file = replyFile.files && replyFile.files[0];
+                if (file) {
+                  payload = new FormData();
+                  payload.append('message', replyBox.value.trim());
+                  payload.append('attachment', file);
+                }
+                var send = function () {
+                  window.Api.post('/complaints/' + item.id + '/replies', payload).then(function () {
+                    window.UI.toast(t('تم إرسال الرد.'), 'success');
+                    container.dataset.ready = '';
+                    renderSupportCenter();
+                    show('previous');
+                  }).catch(function (error) { btn.disabled = false; window.UI.toast(error.message, 'error'); });
+                };
+                send();
+              }})]));
+          }
+          return el('article', {className: 'card p-5', dataset: {complaintCard: '', status: item.status || ''}}, [
+            el('div', {className: 'flex flex-wrap items-start justify-between gap-3'}, [
+              el('div', {}, [
+                el('h3', {className: 'font-bold text-slate-900', text: '#' + item.id + ' · ' + (item.title || item.type || t('شكوى'))}),
+                el('p', {className: 'hint mt-1', text: [item.service || '', item.technician ? t('الفني') + ': ' + item.technician : '',
+                  item.customer && role === 'technician' ? t('العميل') + ': ' + item.customer : '',
+                  t('طلب') + ' #' + item.orderId, formatDateTime(item)].filter(Boolean).join(' · ')}),
+                el('p', {className: 'hint mt-1', text: t('آخر تحديث') + ': ' + formatDateTime({createdAt: item.updatedAt || item.createdAt})})
+              ]),
+              el('span', {className: 'badge badge-orange', text: complaintStatusLabel(item)})
+            ]),
+            el('button', {type: 'button', className: 'btn btn-outline mt-4', text: t('عرض التفاصيل والردود'),
+              onclick: function () { detail.classList.toggle('hidden'); }}),
+            detail
+          ]);
+        }));
+      }
+      search.addEventListener('input', function () { state.query = search.value.trim().toLowerCase(); draw(); });
+      container.replaceChildren(
+        el('div', {className: 'card p-5 sm:p-6'}, [
+          el('div', {className: 'flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between'}, [tabBar, search]),
+          list
+        ])
+      );
+      list.replaceChildren(skeletonCards(3));
+      window.Api.get('/complaints').then(function (items) {
+        state.items = Array.isArray(items) ? items : [];
+        draw();
+      }).catch(function (error) { list.replaceChildren(errorState(error.message)); });
+    });
+  }
+
+  function renderTransactionsCenter() {
+    document.querySelectorAll('[data-transactions-center]').forEach(function (container) {
+      if (container.dataset.ready) return;
+      container.dataset.ready = '1';
+      var state = {items: [], tab: 'all', query: '', status: '', method: '', date: ''};
+      var tabDefs = [['all', 'الكل'], ['earning', 'الأرباح'], ['withdrawal', 'السحوبات'], ['fee', 'الرسوم والخصومات'], ['refund', 'المبالغ المستردة']];
+      var tabBar = el('div', {className: 'flex flex-wrap gap-2'});
+      var search = el('input', {className: 'input', type: 'search', name: 'transactionQuery', placeholder: t('ابحث في المعاملات...'),
+        autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': t('ابحث في المعاملات...')});
+      var statusSelect = el('select', {className: 'input', 'aria-label': t('الحالة')}, [
+        el('option', {value: '', text: t('كل الحالات')}),
+        el('option', {value: 'completed', text: t('مكتملة')}),
+        el('option', {value: 'pending', text: t('قيد المراجعة')}),
+        el('option', {value: 'transferred', text: t('تم التحويل')}),
+        el('option', {value: 'cancelled', text: t('ملغي')})
+      ]);
+      var methodSelect = el('select', {className: 'input', 'aria-label': t('وسيلة الدفع أو السحب')},
+        [el('option', {value: '', text: t('كل الوسائل')})].concat(
+          ['cash', 'vodafone_cash', 'orange_cash', 'etisalat_cash', 'we_pay', 'instapay', 'bank_transfer'].map(function (method) {
+            return el('option', {value: method, text: canonicalLabel(method)});
+          })));
+      var dateInput = el('input', {className: 'input', type: 'date', 'aria-label': t('التاريخ')});
+      var summary = el('div', {className: 'flex flex-wrap justify-between gap-3 bg-brand-50 rounded-2xl p-5 mt-6'});
+      var list = el('div', {className: 'space-y-4 mt-6'});
+      function filtered() {
+        return state.items.filter(function (item) {
+          if (state.tab !== 'all' && item.type !== state.tab) return false;
+          if (state.status && item.status !== state.status) return false;
+          if (state.method && item.method !== state.method) return false;
+          if (state.date && String(item.createdAt || item.date || '').slice(0, 10) !== state.date) return false;
+          return !state.query || searchText([item.title, item.method, item.orderId, item.id]).indexOf(state.query) !== -1;
+        });
+      }
+      function draw() {
+        tabBar.replaceChildren.apply(tabBar, tabDefs.map(function (def) {
+          var count = def[0] === 'all' ? state.items.length : state.items.filter(function (item) { return item.type === def[0]; }).length;
+          return el('button', {type: 'button', className: 'tab-btn transition-all duration-200 ease-out' + (state.tab === def[0] ? ' active' : ''),
+            dataset: {transactionTab: def[0]}, text: t(def[1]) + ' (' + count + ')',
+            onclick: function () { state.tab = def[0]; draw(); }});
+        }));
+        var items = filtered();
+        var total = items.reduce(function (sum, item) { return sum + Number(item.amount || 0); }, 0);
+        summary.replaceChildren(
+          el('b', {text: t('عدد النتائج') + ': ' + items.length}),
+          el('b', {className: 'text-brand-700', text: t('إجمالي النتائج') + ': ' + window.UI.money(total)})
+        );
+        if (!items.length) {
+          list.replaceChildren(emptyState('لا توجد معاملات مطابقة.', 'ri-file-list-3-line'));
+          return;
+        }
+        list.replaceChildren.apply(list, items.map(function (item) {
+          var card = transactionCard(item);
+          if (item.type === 'earning' && hasValue(item.platformFee)) {
+            card.appendChild(el('p', {className: 'hint mt-3', text: t('قيمة الطلب') + ': ' + window.UI.money(item.orderTotal || 0) +
+              ' · ' + t('نسبة المنصة 5%') + ': ' + window.UI.money(item.platformFee) +
+              ' · ' + t('صافي أرباح الفني 95%') + ': ' + window.UI.money(item.netEarnings || item.amount)}));
+          }
+          if (hasValue(item.balanceAfter)) {
+            card.appendChild(el('p', {className: 'hint mt-3', text: t('الرصيد بعد العملية') + ': ' + window.UI.money(item.balanceAfter)}));
+          }
+          return card;
+        }));
+      }
+      search.addEventListener('input', function () { state.query = search.value.trim().toLowerCase(); draw(); });
+      statusSelect.addEventListener('change', function () { state.status = statusSelect.value; draw(); });
+      methodSelect.addEventListener('change', function () { state.method = methodSelect.value; draw(); });
+      dateInput.addEventListener('change', function () { state.date = dateInput.value; draw(); });
+      var exportBtn = el('button', {type: 'button', className: 'btn btn-outline', text: t('تصدير CSV'), onclick: function () {
+        var rows = [[t('التاريخ'), t('الوصف'), t('رقم الطلب'), t('المبلغ'), t('الحالة'), t('الوسيلة'), t('الرصيد بعد العملية')]];
+        filtered().forEach(function (item) {
+          rows.push([item.createdAt || item.date || '', item.title || '', item.orderId || '', item.amount || 0,
+            item.status || '', item.method || '', hasValue(item.balanceAfter) ? item.balanceAfter : '']);
+        });
+        var csv = rows.map(function (row) {
+          return row.map(function (cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\n');
+        var blob = new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'click-fanni-transactions.csv';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+      }});
+      var printBtn = el('button', {type: 'button', className: 'btn btn-outline', text: t('طباعة كشف حساب'), onclick: function () { window.print(); }});
+      container.replaceChildren(el('div', {className: 'card p-5 sm:p-6'}, [
+        el('div', {className: 'flex flex-wrap items-center justify-between gap-3'}, [tabBar,
+          el('div', {className: 'flex flex-wrap gap-2'}, [exportBtn, printBtn])]),
+        el('div', {className: 'grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5'}, [search, statusSelect, methodSelect, dateInput]),
+        summary, list
+      ]));
+      list.replaceChildren(skeletonCards(3));
+      window.Api.get('/transactions').then(function (items) {
+        state.items = Array.isArray(items) ? items : [];
+        draw();
+      }).catch(function (error) { list.replaceChildren(errorState(error.message)); });
+    });
+  }
+
+  function renderPreviousOrders() {
+    document.querySelectorAll('[data-previous-orders]').forEach(function (container) {
+      var role = container.getAttribute('data-previous-orders');
+      window.Dom.loading(container, 3);
+      window.Api.get('/service-requests').then(function (result) {
+        var all = normalizeList(result);
+        var orders = role === 'technician'
+          ? all.filter(function (o) { return ['completed', 'cancelled', 'rejected'].indexOf(o.status) !== -1; })
+          : all;
+        var state = {tab: 'all', query: '', date: '', category: '', location: '', sort: 'newest'};
+        window.Dom.clear(container); container.removeAttribute('aria-busy');
+        var tabs = role === 'technician'
+          ? [['all', 'الكل'], ['completed', 'مكتملة'], ['cancelled', 'ملغية']]
+          : [['all', 'الكل'], ['active', 'النشطة'], ['completed', 'المكتملة'], ['cancelled', 'الملغية']];
+        function countFor(tab) {
+          return orders.filter(function (o) {
+            if (tab === 'all') return true;
+            if (tab === 'active') return ['pending', 'accepted', 'on_the_way'].indexOf(o.status) !== -1;
+            if (tab === 'cancelled') return o.status === 'cancelled' || o.status === 'rejected';
+            return o.status === tab;
+          }).length;
+        }
+        var tabButtons = tabs.map(function (item) {
+          return el('button', {className: 'tab-btn transition-all duration-200 ease-out' + (state.tab === item[0] ? ' active' : ''),
+            attrs: {type: 'button'}, text: t(item[1]) + ' (' + countFor(item[0]) + ')',
+            dataset: {previousTab: item[0]}});
+        });
+        var search = el('input', {className: 'input', attrs: {type: 'search', name: 'previousQuery',
+          placeholder: t('ابحث في الطلبات السابقة...'), 'aria-label': t('ابحث في الطلبات السابقة...'),
+          autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: 'false'}});
+        var category = el('select', {className: 'input', attrs: {'aria-label': t('نوع الخدمة')}},
+          [el('option', {text: t('كل الخدمات'), attrs: {value: ''}})].concat(
+            ['سباكة', 'كهرباء', 'تكييف', 'نجارة', 'أجهزة منزلية', 'دهانات', 'تنظيف'].map(function (name) {
+              return el('option', {text: t(name), attrs: {value: name}});
+            })));
+        var location = el('select', {className: 'input', attrs: {'aria-label': t('منطقة الخدمة'), 'data-location-select': '',
+          'data-include-all': 'true', 'data-all-label': 'كل المناطق'}});
+        var date = el('input', {className: 'input', attrs: {type: 'date', 'aria-label': t('تاريخ الموعد')}});
+        var sort = el('select', {className: 'input', attrs: {'aria-label': t('ترتيب الطلبات')}}, [
+          el('option', {text: t('الأحدث'), attrs: {value: 'newest'}}),
+          el('option', {text: t('الأقدم'), attrs: {value: 'oldest'}})
+        ]);
+        var controls = el('section', {className: 'card p-5 sm:p-6'}, [
+          el('div', {className: 'flex flex-wrap items-center justify-between gap-4'}, [
+            el('div', {className: 'flex flex-wrap gap-2'}, tabButtons),
+            role === 'customer' ? linkButton('booking.html', 'طلب صيانة جديد', true) : null
+          ]),
+          el('div', {className: 'grid md:grid-cols-2 lg:grid-cols-5 gap-4 mt-6'}, [search, category, location, date, sort])
+        ]);
+        container.appendChild(controls);
+        if (window.Locations && window.Locations.init) window.Locations.init(container);
+        var list = el('div', {className: 'grid md:grid-cols-2 gap-6 mt-6'});
+        container.appendChild(list);
+        function draw() {
+          var filtered = orders.filter(function (order) {
+            if (state.tab === 'active' && ['pending', 'accepted', 'on_the_way'].indexOf(order.status) === -1) return false;
+            if (state.tab === 'completed' && order.status !== 'completed') return false;
+            if (state.tab === 'cancelled' && ['cancelled', 'rejected'].indexOf(order.status) === -1) return false;
+            if (state.query && searchText([order.service, order.customer, order.technician, locationLabel(order), order.desc]).indexOf(state.query) === -1) return false;
+            if (state.category && order.category !== state.category) return false;
+            if (state.location && locationValue(order) !== state.location) return false;
+            if (state.date && order.date !== state.date) return false;
+            return true;
+          }).sort(function (a, b) {
+            var av = a.completedAt || a.cancelledAt || a.createdAt || '';
+            var bv = b.completedAt || b.cancelledAt || b.createdAt || '';
+            return state.sort === 'oldest' ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+          });
+          window.Dom.clear(list);
+          if (!filtered.length) {
+            window.Dom.empty(list, state.tab === 'completed' ? 'لا توجد طلبات مكتملة.' :
+              state.tab === 'cancelled' ? 'لا توجد طلبات ملغية.' : 'لا توجد طلبات سابقة مطابقة.');
+            return;
+          }
+          filtered.forEach(function (order) { list.appendChild(previousOrderCard(order, role)); });
+        }
+        tabButtons.forEach(function (button) {
+          button.addEventListener('click', function () {
+            state.tab = button.getAttribute('data-previous-tab');
+            tabButtons.forEach(function (b) { b.classList.toggle('active', b === button); });
+            draw();
+          });
+        });
+        search.addEventListener('input', function () { state.query = search.value.trim().toLowerCase(); draw(); });
+        category.addEventListener('change', function () { state.category = category.value; draw(); });
+        location.addEventListener('change', function () { state.location = location.value; draw(); });
+        date.addEventListener('change', function () { state.date = date.value; draw(); });
+        sort.addEventListener('change', function () { state.sort = sort.value; draw(); });
+        draw();
+      }).catch(function (error) {
+        window.Dom.error(container, error.message, renderPreviousOrders);
+      });
+    });
   }
   function renderSummaries() {
     document.querySelectorAll('[data-summary="technician-home"]').forEach(function (container) {
@@ -961,13 +1997,32 @@
     });
     document.querySelectorAll('[data-summary="earnings"]').forEach(function (container) {
       renderSummary(container, '/technician/earnings', function (data) {
-        return metricCards([
-          ['المتاح للسحب', moneyIfPresent(data.availableBalance), 'ri-wallet-3-line'],
-          ['الرصيد الحالي', moneyIfPresent(data.balance), 'ri-bank-card-line'],
-          ['إجمالي الطلبات', data.totalOrders, 'ri-file-list-3-line'],
-          ['التقييم العام', data.rating, 'ri-star-line'],
-          ['ساعات العمل', data.workHours, 'ri-time-line']
+        var cards = metricCards([
+          ['الرصيد المتاح للسحب', moneyIfPresent(data.availableBalance), 'ri-wallet-3-line'],
+          ['أرباح قيد الانتظار', moneyIfPresent(data.pendingEarnings), 'ri-time-line'],
+          ['المبلغ قيد المراجعة', moneyIfPresent(data.pendingWithdrawal), 'ri-hourglass-line'],
+          ['إجمالي الأرباح', moneyIfPresent(data.totalEarnings), 'ri-money-dollar-circle-line'],
+          ['إجمالي المسحوب', moneyIfPresent(data.totalWithdrawn), 'ri-bank-card-line'],
+          ['أرباح اليوم', moneyIfPresent(data.earningsToday), 'ri-calendar-check-line'],
+          ['أرباح الأسبوع', moneyIfPresent(data.earningsWeek), 'ri-calendar-2-line'],
+          ['أرباح الشهر', moneyIfPresent(data.earningsMonth), 'ri-calendar-line']
         ]);
+        var periods = Array.isArray(data.earningsPeriods) ? data.earningsPeriods : [];
+        if (!periods.length) return cards;
+        var max = Math.max.apply(null, periods.map(function (item) { return Number(item.amount || 0); }).concat([1]));
+        var bars = el('div', {className: 'card p-5 sm:p-6 mt-6'}, [
+          el('h2', {className: 'font-bold text-slate-900 mb-4', text: t('أرباح آخر 6 أشهر')}),
+          el('div', {className: 'grid grid-cols-6 gap-2 sm:gap-4 items-end', dataset: {earningsPeriods: ''}},
+            periods.map(function (item) {
+              var height = Math.max(8, Math.round(Number(item.amount || 0) / max * 120));
+              return el('div', {className: 'text-center'}, [
+                el('div', {className: 'hint mb-2', text: window.UI.money(item.amount || 0)}),
+                el('div', {className: 'bg-brand-600 rounded-t-2xl mx-auto w-full max-w-12', style: 'height:' + height + 'px'}),
+                el('div', {className: 'hint mt-2 break-words', text: item.label})
+              ]);
+            }))
+        ]);
+        return el('div', {}, [cards, bars]);
       });
     });
     document.querySelectorAll('[data-summary="technician-stats"]').forEach(function (container) {
@@ -1110,19 +2165,367 @@
       });
     });
   }
-  function initProfile() {
-    loadFormData('profile-form', '/users/me', 'profile-state', function (user) {
-      var summary = document.getElementById('profile-summary');
-      if (!summary) return;
-      window.Dom.clear(summary);
-      summary.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
-        el('span', {className: 'icon-box'}, [icon('ri-user-line', 'text-brand-600')]),
-        el('h2', {className: 'font-bold text-xl text-slate-900 mt-4', text: user.name || user.fullName || ''}),
-        el('p', {className: 'muted mt-1', text: [user.role ? canonicalLabel(user.role) : '', locationLabel(user)].filter(Boolean).join(' · ')})
-      ]));
+  function initialsFor(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'ك';
+    return parts.slice(0, 2).map(function (part) { return part.charAt(0); }).join('');
+  }
+  function avatarNode(user, sizeClass, textClass) {
+    var src = user && (user.avatarThumb || user.avatarUrl || user.avatar);
+    if (src && (/^data:image\//.test(src) || /^https?:\/\//.test(src) || src.indexOf('/') !== -1)) {
+      return el('img', {
+        className: sizeClass + ' aspect-square rounded-full object-cover border border-slate-200 shrink-0',
+        attrs: {src: src, alt: (user.name || user.fullName || t('الصورة الشخصية'))}
+      });
+    }
+    return el('div', {
+      className: sizeClass + ' aspect-square rounded-full bg-brand-50 text-brand-700 grid place-items-center font-extrabold shrink-0 ' + (textClass || 'text-2xl'),
+      attrs: {'aria-hidden': 'true'}, text: initialsFor(user && (user.name || user.fullName))
     });
+  }
+  function formatDateOnly(value) {
+    if (!value) return '';
+    var parsed = new Date(value);
+    if (isNaN(parsed.getTime())) return String(value);
+    return parsed.toLocaleDateString(window.I18n.isEnglish() ? 'en-EG' : 'ar-EG', {dateStyle: 'medium'});
+  }
+  function accountStatusLabel(value) {
+    var labels = {active: 'حساب نشط', verified: 'موثق', pending: 'قيد المراجعة', suspended: 'موقوف', inactive: 'غير نشط'};
+    return t(labels[value] || value || 'حساب نشط');
+  }
+  function profileMetricCards(metrics) {
+    return el('div', {className: 'grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 sm:gap-6'}, metrics.map(function (metric) {
+      return el('article', {className: 'card p-5'}, [
+        el('span', {className: 'icon-box'}, [icon(metric[2], 'text-brand-600')]),
+        el('p', {className: 'muted mt-4', text: t(metric[0])}),
+        el('b', {className: 'text-xl sm:text-2xl text-slate-900 block mt-1 break-words', text: String(metric[1])})
+      ]);
+    }));
+  }
+  function activitySection(title, href, linkLabel, items, emptyText, renderItem) {
+    var body;
+    if (!items.length) {
+      body = el('p', {className: 'muted py-4', text: t(emptyText)});
+    } else {
+      body = el('div', {className: 'space-y-3 mt-4'}, items.map(renderItem));
+    }
+    return el('article', {className: 'card p-5 sm:p-6'}, [
+      el('div', {className: 'flex flex-wrap items-center justify-between gap-3'}, [
+        el('h3', {className: 'font-bold text-lg text-slate-900', text: t(title)}),
+        href ? el('a', {className: 'font-bold text-brand-700 inline-flex items-center gap-2 transition-all duration-200 ease-out hover:text-brand-600', attrs: {href: href}}, [
+          document.createTextNode(t(linkLabel)), icon('ri-arrow-left-line dir-arrow', 'text-slate-400')
+        ]) : null
+      ]),
+      body
+    ]);
+  }
+  function compactOrder(order, technicianView) {
+    var id = encodeURIComponent(order.id || '');
+    var status = String(order.status || '').toLowerCase();
+    var actions = [
+      el('a', {className: 'font-bold text-brand-700', attrs: {href: (technicianView ? 'technician-order-details.html?id=' : 'client-order-details.html?id=') + id}, text: t('التفاصيل')})
+    ];
+    if (!technicianView) {
+      actions.push(el('a', {className: 'font-bold text-brand-700', attrs: {href: 'tracking.html?id=' + id}, text: t('متابعة حالة الطلب')}));
+      if (status === 'completed' && !order.reviewed) {
+        actions.push(el('a', {className: 'font-bold text-brand-700', attrs: {href: 'rating.html?id=' + id}, text: t('تقييم')}));
+      }
+    } else if (status === 'accepted' || status === 'on_the_way') {
+      actions.push(el('a', {className: 'font-bold text-brand-700', attrs: {href: 'task-execution.html?id=' + id}, text: t('تنفيذ المهمة')}));
+    }
+    return el('div', {className: 'rounded-2xl bg-slate-50 p-4'}, [
+      el('div', {className: 'flex flex-wrap items-start justify-between gap-3'}, [
+        el('div', {className: 'min-w-0'}, [
+          el('b', {className: 'text-slate-900 block break-words', text: order.service || order.title || ''}),
+          el('p', {className: 'hint mt-1', text: [hasValue(order.id) ? '#' + order.id : '', formatDateTime(order), locationLabel(order)].filter(Boolean).join(' · ')})
+        ]),
+        order.status ? window.UI.statusBadge(order.status, order.statusAr) : null
+      ]),
+      el('div', {className: 'flex flex-wrap gap-4 mt-3 text-sm'}, actions)
+    ]);
+  }
+  function compactNotification(notification) {
+    return el('div', {className: 'rounded-2xl bg-slate-50 p-4'}, [
+      el('div', {className: 'flex items-start gap-3'}, [
+        icon(notification.icon || 'ri-notification-3-line', 'text-brand-600 mt-1'),
+        el('div', {className: 'min-w-0'}, [
+          el('b', {className: 'text-slate-900 block break-words', text: notification.title || ''}),
+          notification.body ? el('p', {className: 'muted mt-1', text: notification.body}) : null,
+          el('p', {className: 'hint mt-1', text: formatDateTime(notification)})
+        ]),
+        notification.read ? null : el('span', {className: 'w-3 h-3 rounded-full bg-brand-600 mt-2 shrink-0', attrs: {'aria-label': t('غير مقروء')}})
+      ])
+    ]);
+  }
+  function compactComplaint(complaint) {
+    return el('div', {className: 'rounded-2xl bg-slate-50 p-4'}, [
+      el('div', {className: 'flex flex-wrap items-start justify-between gap-3'}, [
+        el('div', {className: 'min-w-0'}, [
+          el('b', {className: 'text-slate-900 block break-words', text: complaint.type || t('شكوى')}),
+          el('p', {className: 'hint mt-1', text: [hasValue(complaint.orderId) ? t('طلب') + ' #' + complaint.orderId : '', formatDateTime(complaint)].filter(Boolean).join(' · ')})
+        ]),
+        complaint.status ? el('span', {className: 'badge badge-orange', text: complaintStatusLabel(complaint)}) : null
+      ]),
+      complaint.details ? el('p', {className: 'muted mt-2', text: complaint.details}) : null
+    ]);
+  }
+  function compactTransaction(transaction) {
+    var amount = Number(transaction.amount || 0);
+    return el('div', {className: 'rounded-2xl bg-slate-50 p-4 flex flex-wrap items-center justify-between gap-3'}, [
+      el('div', {className: 'min-w-0'}, [
+        el('b', {className: 'text-slate-900 block break-words', text: transaction.title || t('معاملة')}),
+        el('p', {className: 'hint mt-1', text: [formatDateTime(transaction), transaction.method ? canonicalLabel(transaction.method) : ''].filter(Boolean).join(' · ')})
+      ]),
+      el('b', {className: amount > 0 ? 'text-emerald-600' : 'text-red-600', text: (amount > 0 ? '+' : '') + window.UI.money(amount)})
+    ]);
+  }
+  function compactReview(review) {
+    return el('div', {className: 'rounded-2xl bg-slate-50 p-4'}, [
+      el('div', {className: 'flex flex-wrap items-center justify-between gap-3'}, [
+        el('b', {className: 'text-slate-900', text: review.customer || review.name || t('عميل')}),
+        hasValue(review.rating) ? window.UI.stars(review.rating) : null
+      ]),
+      review.comment ? el('p', {className: 'muted mt-2', text: review.comment}) : null,
+      review.createdAt ? el('p', {className: 'hint mt-2', text: formatDateTime(review)}) : null
+    ]);
+  }
+  function settledList(result) {
+    return result && result.status === 'fulfilled' ? normalizeList(result.value) : [];
+  }
+  function syncAvatarPreview(user) {
+    var preview = document.getElementById('avatar-preview');
+    var initials = document.getElementById('avatar-initials');
+    if (!preview || !initials) return;
+    var src = user && (user.avatarThumb || user.avatarUrl || user.avatar);
+    initials.textContent = initialsFor(user && (user.name || user.fullName));
+    if (src && (/^data:image\//.test(src) || /^https?:\/\//.test(src) || src.indexOf('/') !== -1)) {
+      preview.src = src;
+      preview.classList.remove('hidden');
+      initials.classList.add('invisible');
+    } else {
+      preview.removeAttribute('src');
+      preview.classList.add('hidden');
+      initials.classList.remove('invisible');
+    }
+  }
+  function renderCustomerProfile(user, orders, notifications, complaints) {
+    var identity = document.getElementById('profile-identity');
+    var statsNode = document.getElementById('profile-stats');
+    var activity = document.getElementById('profile-activity');
+    var stats = user.stats || {};
+    var activeStatuses = ['pending', 'new', 'accepted', 'on_the_way'];
+    var computed = {
+      totalOrders: hasValue(stats.totalOrders) ? stats.totalOrders : orders.length,
+      activeOrders: hasValue(stats.activeOrders) ? stats.activeOrders : orders.filter(function (order) { return activeStatuses.indexOf(order.status) !== -1; }).length,
+      completedOrders: hasValue(stats.completedOrders) ? stats.completedOrders : orders.filter(function (order) { return order.status === 'completed'; }).length,
+      cancelledOrders: orders.filter(function (order) { return order.status === 'cancelled'; }).length,
+      totalSpent: hasValue(stats.totalSpent) ? stats.totalSpent : orders.filter(function (order) { return order.paymentStatus === 'paid' || order.status === 'completed'; }).reduce(function (sum, order) { return sum + Number(order.total || order.price || 0); }, 0),
+      unreadNotifications: hasValue(stats.unreadNotifications) ? stats.unreadNotifications : notifications.filter(function (item) { return !item.read; }).length,
+      openComplaints: hasValue(stats.openComplaints) ? stats.openComplaints : complaints.filter(function (item) { return ['new', 'under_review'].indexOf(item.status) !== -1; }).length
+    };
+    window.Dom.clear(identity);
+    identity.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
+      el('div', {className: 'flex flex-wrap items-start gap-5'}, [
+        avatarNode(user, 'w-24 h-24', 'text-3xl'),
+        el('div', {className: 'flex-1 min-w-56'}, [
+          el('div', {className: 'flex flex-wrap items-center gap-2'}, [
+            el('h2', {className: 'font-bold text-2xl text-slate-900 break-words', text: user.name || user.fullName || ''}),
+            el('span', {className: 'badge', text: t('عميل')}),
+            el('span', {className: 'badge badge-green', text: accountStatusLabel(user.accountStatus)})
+          ]),
+          el('p', {className: 'muted mt-2', text: [locationLabel(user), user.address].filter(Boolean).join(' · ')}),
+          hasValue(user.customerRating) ? el('p', {className: 'mt-3 inline-flex items-center gap-2'}, [window.UI.stars(user.customerRating), el('span', {className: 'muted', text: t('تقييم العميل')})]) : null
+        ]),
+        el('a', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: '#edit-profile'}}, [icon('ri-edit-line', 'text-white'), document.createTextNode(t('تعديل الملف الشخصي'))])
+      ]),
+      el('div', {className: 'mt-6'}, [detailRows([
+        ['رقم الهاتف', user.phone],
+        ['البريد الإلكتروني', user.email],
+        ['منطقة الخدمة', locationLabel(user)],
+        ['العنوان التفصيلي الافتراضي', user.address],
+        ['حالة الحساب', accountStatusLabel(user.accountStatus)],
+        ['تاريخ الانضمام', formatDateOnly(user.createdAt)]
+      ])])
+    ]));
+    window.Dom.clear(statsNode);
+    statsNode.appendChild(profileMetricCards([
+      ['إجمالي الطلبات', computed.totalOrders, 'ri-file-list-3-line'],
+      ['طلبات نشطة', computed.activeOrders, 'ri-time-line'],
+      ['طلبات مكتملة', computed.completedOrders, 'ri-checkbox-circle-line'],
+      ['طلبات ملغية', hasValue(stats.cancelledOrders) ? stats.cancelledOrders : computed.cancelledOrders, 'ri-close-circle-line'],
+      ['إجمالي المدفوع', window.UI.money(computed.totalSpent), 'ri-wallet-3-line'],
+      ['إشعارات غير مقروءة', computed.unreadNotifications, 'ri-notification-3-line'],
+      ['شكاوى مفتوحة', computed.openComplaints, 'ri-customer-service-2-line']
+    ]));
+    window.Dom.clear(activity);
+    activity.appendChild(el('div', {className: 'grid lg:grid-cols-3 gap-6'}, [
+      activitySection('أحدث الطلبات', 'client-orders.html', 'كل طلباتي', orders.slice(0, 3), 'لا توجد طلبات في حسابك حاليًا.', function (order) { return compactOrder(order, false); }),
+      activitySection('آخر الإشعارات', 'notifications.html', 'كل الإشعارات', notifications.slice(0, 3), 'لا توجد إشعارات حاليًا.', compactNotification),
+      activitySection('آخر الشكاوى', 'support.html', 'الدعم والشكاوى', complaints.slice(0, 3), 'لا توجد شكاوى سابقة.', compactComplaint)
+    ]));
+  }
+  function renderTechnicianProfile(user, orders, appointments, transactions, complaints) {
+    var identity = document.getElementById('profile-identity');
+    var statsNode = document.getElementById('profile-stats');
+    var activity = document.getElementById('profile-activity');
+    var professional = document.getElementById('professional-profile');
+    var stats = user.stats || {};
+    var available = user.available === true || user.isAvailable === true;
+    var publicLink = document.getElementById('public-profile-link');
+    if (publicLink && hasValue(user.id)) publicLink.href = 'technician-profile.html?id=' + encodeURIComponent(user.id);
+    window.Dom.clear(identity);
+    identity.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
+      el('div', {className: 'flex flex-wrap items-start gap-5'}, [
+        avatarNode(user, 'w-24 h-24', 'text-3xl'),
+        el('div', {className: 'flex-1 min-w-56'}, [
+          el('div', {className: 'flex flex-wrap items-center gap-2'}, [
+            el('h2', {className: 'font-bold text-2xl text-slate-900 break-words', text: user.name || user.fullName || ''}),
+            el('span', {className: 'badge', text: t('فني')}),
+            user.specialization ? el('span', {className: 'badge', text: t(user.specialization)}) : null,
+            el('span', {className: 'badge ' + (available ? 'badge-green' : 'badge-gray'), dataset: {availabilityBadge: ''}, text: t(available ? 'متاح الآن' : 'غير متاح حاليًا')})
+          ]),
+          el('p', {className: 'muted mt-2', text: [user.specialization ? t('فني') + ' ' + t(user.specialization) : '', locationLabel(user), hasValue(user.experience) ? t('خبرة') + ' ' + user.experience + ' ' + t('سنوات') : ''].filter(Boolean).join(' · ')}),
+          hasValue(user.rating) ? el('p', {className: 'mt-3 inline-flex flex-wrap items-center gap-2'}, [window.UI.stars(user.rating), el('span', {className: 'muted', text: '(' + (user.reviews || 0) + ' ' + t('تقييم') + ')'})]) : null
+        ]),
+        el('div', {className: 'flex flex-col items-stretch gap-3'}, [
+          el('a', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]', attrs: {href: '#edit-profile'}}, [icon('ri-edit-line', 'text-white'), document.createTextNode(t('تعديل الملف الشخصي'))]),
+          el('label', {className: 'flex items-center justify-between gap-4 rounded-2xl border border-slate-200 p-4 font-bold'}, [
+            el('span', {text: t('استقبال طلبات جديدة')}),
+            el('input', {className: 'switch', attrs: {type: 'checkbox', 'aria-label': t('استقبال طلبات جديدة')}, dataset: {availabilityToggle: ''}})
+          ])
+        ])
+      ]),
+      el('div', {className: 'mt-6'}, [detailRows([
+        ['رقم الهاتف', user.phone],
+        ['البريد الإلكتروني', user.email],
+        ['التخصص الأساسي', user.specialization ? t(user.specialization) : ''],
+        ['الرقم القومي', user.nationalIdMasked],
+        ['سنوات الخبرة', user.experience],
+        ['منطقة العمل الأساسية', locationLabel(user)],
+        ['حالة توثيق البطاقة', accountStatusLabel(user.identityStatus || (user.verified ? 'verified' : 'pending'))],
+        ['حالة الحساب', accountStatusLabel(user.accountStatus)],
+        ['تاريخ الانضمام', formatDateOnly(user.createdAt)]
+      ])]),
+      el('p', {className: 'hint mt-4 inline-flex items-center gap-2'}, [icon('ri-lock-line', 'text-slate-400'), document.createTextNode(t('لا يمكن تعديل التخصص والرقم القومي من الملف الشخصي.'))])
+    ]));
+    var toggle = identity.querySelector('[data-availability-toggle]');
+    if (toggle) toggle.checked = available;
+    window.Dom.clear(statsNode);
+    statsNode.appendChild(profileMetricCards([
+      ['طلبات جديدة قريبة', hasValue(stats.nearbyOrders) ? stats.nearbyOrders : 0, 'ri-map-pin-line'],
+      ['مهام نشطة', hasValue(stats.activeOrders) ? stats.activeOrders : (user.activeOrders || 0), 'ri-time-line'],
+      ['مهام مكتملة', hasValue(stats.completedOrders) ? stats.completedOrders : (user.jobs || 0), 'ri-checkbox-circle-line'],
+      ['طلبات ملغية', hasValue(stats.cancelledOrders) ? stats.cancelledOrders : 0, 'ri-close-circle-line'],
+      ['متوسط التقييم', hasValue(stats.rating) ? stats.rating : (user.rating || 0), 'ri-star-line'],
+      ['الأرباح المتاحة', window.UI.money(hasValue(stats.availableBalance) ? stats.availableBalance : user.availableBalance || 0), 'ri-wallet-3-line'],
+      ['إجمالي الأرباح', window.UI.money(hasValue(stats.totalEarnings) ? stats.totalEarnings : user.totalEarnings || 0), 'ri-money-dollar-circle-line']
+    ]));
+    window.Dom.clear(activity);
+    activity.appendChild(el('div', {className: 'grid lg:grid-cols-2 gap-6'}, [
+      activitySection('أحدث الطلبات', 'orders-history.html', 'الطلبات السابقة', orders.slice(0, 3), 'لا توجد طلبات سابقة حاليًا.', function (order) { return compactOrder(order, true); }),
+      activitySection('المواعيد القادمة', 'schedule.html', 'جدول المواعيد', appointments.slice(0, 3), 'لا توجد مواعيد حاليًا.', function (appointment) {
+        return compactOrder({
+          id: appointment.orderId || appointment.id, service: appointment.service, status: appointment.status,
+          statusAr: appointment.statusAr, createdAt: appointment.createdAt, date: appointment.date, time: appointment.time,
+          locationId: appointment.locationId
+        }, true);
+      }),
+      activitySection('آخر المعاملات', 'transactions.html', 'كل المعاملات', transactions.slice(0, 3), 'لا توجد معاملات حاليًا.', compactTransaction),
+      activitySection('شكاوى مرتبطة بي', 'support.html', 'الشكاوى', (complaints || []).slice(0, 3), 'لا توجد شكاوى مرتبطة بك.', compactComplaint),
+      activitySection('أحدث التقييمات', '', '', (user.reviewsList || []).slice(0, 3), 'لا توجد تقييمات بعد.', compactReview)
+    ]));
+    window.Dom.clear(professional);
+    var services = Array.isArray(user.services) ? user.services : [];
+    var areas = Array.isArray(user.serviceAreaIds) ? user.serviceAreaIds : [];
+    professional.appendChild(el('article', {className: 'card p-5 sm:p-6'}, [
+      el('div', {className: 'grid lg:grid-cols-2 gap-6'}, [
+        el('div', {}, [
+          el('h3', {className: 'font-bold text-lg text-slate-900', text: t('نبذة مهنية')}),
+          el('p', {className: 'muted mt-2', text: user.bio || user.desc || t('لا توجد نبذة مهنية بعد.')}),
+          el('h3', {className: 'font-bold text-lg text-slate-900 mt-6', text: t('المهارات والخدمات')}),
+          el('p', {className: 'muted mt-2', text: user.skills || t('لا توجد مهارات مضافة بعد.')})
+        ]),
+        el('div', {}, [detailRows([
+          ['التخصص الأساسي', user.specialization ? t(user.specialization) : ''],
+          ['سنوات الخبرة', user.experience],
+          ['نطاق العمل (كم)', user.radiusKm],
+          ['سعر الخدمة الأساسي (ج.م)', moneyIfPresent(pick(user, ['basePrice', 'price', 'visitPrice']))]
+        ])])
+      ]),
+      services.length ? el('div', {className: 'mt-6'}, [
+        el('h3', {className: 'font-bold text-lg text-slate-900 mb-4', text: t('الخدمات والأسعار')}),
+        el('div', {className: 'grid md:grid-cols-2 gap-4'}, services.map(function (service) {
+          return el('div', {className: 'rounded-2xl bg-slate-50 p-4 flex flex-wrap justify-between gap-3'}, [
+            el('b', {className: 'text-slate-900', text: service.name || ''}),
+            hasValue(service.price || service.basePrice) ? el('span', {className: 'font-bold text-brand-700', text: t('من') + ' ' + window.UI.money(service.price || service.basePrice)}) : null
+          ]);
+        }))
+      ]) : null,
+      areas.length ? el('div', {className: 'mt-6'}, [
+        el('h3', {className: 'font-bold text-lg text-slate-900 mb-4', text: t('مناطق العمل')}),
+        el('div', {className: 'flex flex-wrap gap-2'}, areas.map(function (areaId) {
+          return el('span', {className: 'badge !py-2 !px-3', text: window.Locations.nameFor(areaId)});
+        }))
+      ]) : null
+    ]));
+  }
+  var profileRequest = 0;
+  function renderProfilePage() {
+    var page = document.body.dataset.page;
+    if (page !== 'profile.html' && page !== 'technician-settings.html') return;
+    var technician = page === 'technician-settings.html';
+    var identity = document.getElementById('profile-identity');
+    var statsNode = document.getElementById('profile-stats');
+    var activity = document.getElementById('profile-activity');
+    var professional = document.getElementById('professional-profile');
+    var formId = technician ? 'technician-settings-form' : 'profile-form';
+    var state = document.getElementById(technician ? 'technician-settings-state' : 'profile-state');
+    var requestId = ++profileRequest;
+    [identity, statsNode, activity, professional].forEach(function (node) {
+      if (node) window.Dom.loading(node, 1);
+    });
+    if (state) window.Dom.loading(state, 1);
+    setFormEnabled(formId, false);
+    var profilePromise = window.Api.get(technician ? '/technicians/me' : '/users/me');
+    var related = technician
+      ? [window.Api.get('/service-requests'), window.Api.get('/appointments'), window.Api.get('/transactions'), window.Api.get('/complaints').catch(function () { return []; })]
+      : [window.Api.get('/service-requests'), window.Api.get('/notifications'), window.Api.get('/complaints')];
+    Promise.all([profilePromise].concat(related.map(function (promise) {
+      return promise.then(function (value) { return {status: 'fulfilled', value: value}; },
+        function (error) { return {status: 'rejected', reason: error}; });
+    }))).then(function (results) {
+      if (requestId !== profileRequest) return;
+      var user = results[0] || {};
+      var first = settledList(results[1]);
+      var second = settledList(results[2]);
+      var third = settledList(results[3]);
+      if (window.Auth) window.Auth.updateSessionUser(user);
+      var form = document.getElementById(formId);
+      populateForm(form, user);
+      if (technician && form) {
+        var lockedSpecialization = document.getElementById('lockedSpecialization');
+        var lockedNationalId = document.getElementById('lockedNationalId');
+        if (lockedSpecialization) lockedSpecialization.value = user.specialization ? t(user.specialization) : '';
+        if (lockedNationalId) lockedNationalId.value = user.nationalIdMasked || '';
+        var availabilityField = form.querySelector('[name="isAvailable"]');
+        if (availabilityField) availabilityField.checked = user.available === true || user.isAvailable === true;
+      }
+      syncAvatarPreview(user);
+      if (state) { window.Dom.clear(state); state.removeAttribute('aria-busy'); }
+      setFormEnabled(formId, true);
+      if (technician) renderTechnicianProfile(user, first, second, third);
+      else renderCustomerProfile(user, first, second, third);
+    }).catch(function (error) {
+      if (requestId !== profileRequest) return;
+      [identity, statsNode, activity, professional].forEach(function (node) {
+        if (node) window.Dom.error(node, error.message, renderProfilePage);
+      });
+      if (state) window.Dom.error(state, error.message, renderProfilePage);
+      setFormEnabled(formId, false);
+    });
+  }
+  function initProfile() {
     loadFormData('settings-form', '/users/me/settings', 'settings-state');
-    loadFormData('technician-settings-form', '/technicians/me', 'technician-settings-state');
   }
   function initSupport() {
     var select = document.getElementById('orderId');
@@ -1145,18 +2548,42 @@
       select.appendChild(option);
     });
   }
-  function initStaticControllers() {
-    var sessionUser = window.Auth ? window.Auth.currentUser() : null;
-    if (document.body.dataset.page === 'profile.html' && window.Auth && window.Auth.role() === 'technician') {
-      document.querySelectorAll('a[href="client-orders.html"]').forEach(function (link) {
-        link.href = 'orders-history.html';
-        link.textContent = t('تاريخ الطلبات');
-      });
-      document.querySelectorAll('a[href="support.html"]').forEach(function (link) {
-        link.href = 'technician-settings.html';
-        link.textContent = t('ملف وإعدادات الفني');
-      });
+  function initPaymentMethod() {
+    var form = document.getElementById('payment-form');
+    if (!form) return;
+    var input = document.getElementById('walletPhone');
+    var label = document.getElementById('walletPhone-label');
+    function sync() {
+      var selected = form.querySelector('input[name="paymentMethod"]:checked');
+      var method = selected ? selected.value : 'cash';
+      if (!input || !label) return;
+      if (['vodafone_cash', 'orange_cash', 'etisalat_cash', 'we_pay'].indexOf(method) !== -1) {
+        label.textContent = t('رقم محفظة') + ' ' + canonicalLabel(method);
+        input.placeholder = t('أدخل رقم محفظة') + ' ' + canonicalLabel(method);
+        input.setAttribute('aria-label', input.placeholder);
+        input.inputMode = 'tel'; input.required = true; input.disabled = false;
+      } else if (method === 'instapay') {
+        label.textContent = t('رقم الهاتف أو عنوان إنستا باي');
+        input.placeholder = t('أدخل رقم الهاتف أو عنوان إنستا باي');
+        input.setAttribute('aria-label', t('أدخل رقم الهاتف أو عنوان إنستا باي'));
+        input.inputMode = 'text'; input.required = true; input.disabled = false;
+      } else {
+        label.textContent = t('بيانات الدفع الإلكتروني (عند الحاجة)');
+        input.placeholder = t('لا حاجة لبيانات إلكترونية عند الدفع نقدًا');
+        input.setAttribute('aria-label', t('لا حاجة لبيانات إلكترونية عند الدفع نقدًا'));
+        input.required = false; input.disabled = true; input.value = '';
+      }
     }
+    form.querySelectorAll('input[name="paymentMethod"]').forEach(function (radio) {
+      radio.addEventListener('change', sync);
+    });
+    sync();
+  }
+  function initStaticControllers() {
+    bindWithdrawalCancel();
+    bindReschedule();
+    initPaymentMethod();
+    var sessionUser = window.Auth ? window.Auth.currentUser() : null;
     var clientGreeting = document.getElementById('client-greeting');
     if (clientGreeting && sessionUser && (sessionUser.name || sessionUser.fullName)) {
       clientGreeting.textContent = t('أهلًا') + '، ' + (sessionUser.name || sessionUser.fullName);
@@ -1194,19 +2621,28 @@
     initProfile();
     initSupport();
 
-    var availability = document.getElementById('availability');
-    if (availability && !availability.dataset.ready) {
-      availability.dataset.ready = 'true';
-      availability.addEventListener('change', function () {
+    if (!document.body.dataset.availabilityReady) {
+      document.body.dataset.availabilityReady = 'true';
+      document.addEventListener('change', function (event) {
+        var availability = event.target.closest('[data-availability-toggle], [data-availability-form-toggle], #availability');
+        if (!availability || availability.disabled) return;
         var desired = availability.checked;
-        availability.disabled = true;
-        window.Api.patch('/technicians/me/availability', {isAvailable: desired}).then(function () {
+        var toggles = Array.prototype.slice.call(document.querySelectorAll('[data-availability-toggle], [data-availability-form-toggle], #availability'));
+        toggles.forEach(function (toggle) { toggle.checked = desired; toggle.disabled = true; });
+        window.Api.patch('/technicians/me/availability', {isAvailable: desired}).then(function (user) {
+          if (window.Auth && user) window.Auth.updateSessionUser(user);
+          document.querySelectorAll('[data-availability-badge]').forEach(function (badge) {
+            badge.textContent = t(desired ? 'متاح الآن' : 'غير متاح حاليًا');
+            badge.className = 'badge ' + (desired ? 'badge-green' : 'badge-gray');
+          });
           window.UI.toast(desired ? 'أصبحت متاحًا لاستقبال الطلبات' : 'تم إيقاف استقبال الطلبات');
           renderSummaries();
         }).catch(function (error) {
-          availability.checked = !desired;
+          toggles.forEach(function (toggle) { toggle.checked = !desired; });
           window.UI.toast(error.message || 'حدث خطأ', true);
-        }).finally(function () { availability.disabled = false; });
+        }).finally(function () {
+          toggles.forEach(function (toggle) { toggle.disabled = false; });
+        });
       });
     }
 
@@ -1274,7 +2710,20 @@
 
   document.addEventListener('api-form-success', function (event) {
     var endpoint = event.detail && event.detail.form ? event.detail.form.dataset.endpoint : '';
+    if (endpoint === '/users/me' || endpoint === '/technicians/me') {
+      var result = event.detail.result || {};
+      if (window.Auth) window.Auth.updateSessionUser(result);
+      var fileInput = event.detail.form.querySelector('input[type="file"][name="avatar"]');
+      if (fileInput) fileInput.value = '';
+      if (window.UI && window.UI.renderChrome) window.UI.renderChrome(false);
+      renderProfilePage();
+    }
     if (endpoint === '/complaints' || endpoint === '/withdrawals') {
+      if (endpoint === '/complaints') {
+        document.querySelectorAll('[data-support-center]').forEach(function (c) { c.dataset.ready = ''; });
+        var prevTab = document.querySelector('[data-support-tab="previous"]');
+        if (prevTab) prevTab.click();
+      }
       renderDynamic();
       document.dispatchEvent(new CustomEvent('notifications-count-refresh'));
     }

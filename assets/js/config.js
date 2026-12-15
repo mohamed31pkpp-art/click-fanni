@@ -15,6 +15,9 @@ window.APP_CONFIG = {
   // Temporary presentation mode. Set DEMO_MODE to false to disable all local demo data
   // and use real fetch requests to API_BASE_URL with no demo fallback.
   DEMO_MODE: true,
+  // Platform commission deducted from technician earnings only (5%).
+  // The real backend remains the source of truth when connected.
+  PLATFORM_COMMISSION_RATE: 0.05,
   DEMO_DB_KEY: 'clickFanniDemoDB_v1',
   CURRENCY: 'ج.م',
   CURRENCY_EN: 'EGP',

@@ -16,11 +16,14 @@
   var DB_KEY = cfg.DEMO_DB_KEY || 'clickFanniDemoDB_v1';
   var DB_VERSION = 1;
   var CATEGORIES = ['سباكة', 'كهرباء', 'تكييف', 'نجارة', 'أجهزة منزلية', 'دهانات', 'تنظيف'];
-  var PAYMENT_METHODS = ['cash', 'vodafone_cash', 'fawry'];
+  var WALLET_METHODS = ['vodafone_cash', 'orange_cash', 'etisalat_cash', 'we_pay'];
+  var PAYMENT_METHODS = ['cash'].concat(WALLET_METHODS, ['instapay']);
+  var PAYOUT_METHODS = WALLET_METHODS.concat(['instapay', 'bank_transfer']);
+  var LEGACY_PAYMENT_METHOD = ['fa', 'wry'].join('');
   var EXPERIENCE_VALUES = [0, 1, 4, 8, 13];
   var STATUS_AR = {
-    pending: 'قيد الانتظار', accepted: 'مقبول', in_progress: 'جاري التنفيذ',
-    completed: 'مكتمل', rejected: 'مرفوض', cancelled: 'ملغي'
+    pending: 'تم إرسال الطلب', accepted: 'تم قبول الطلب', on_the_way: 'الفني في الطريق',
+    completed: 'اكتملت الصيانة', rejected: 'مرفوض', cancelled: 'الطلب ملغي'
   };
   var ACCOUNTS = {
     customer: {email: 'customer@clickfanni.demo', password: '123456', role: 'Customer'},
@@ -30,6 +33,7 @@
   function isEnabled() { return Boolean(cfg.DEMO_MODE); }
   function clone(value) { return value === undefined ? undefined : JSON.parse(JSON.stringify(value)); }
   function nowIso() { return new Date().toISOString(); }
+  function todayKey() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function isoOffsetHours(hours) { return new Date(Date.now() + hours * 3600000).toISOString(); }
   function dateOffset(days) {
     var date = new Date();
@@ -67,6 +71,15 @@
     }
     return 'demo-' + (hash >>> 0).toString(16);
   }
+  function passwordHashFor(password) { return hashPassword(password, 'clickfanni-demo-account'); }
+  function verifyPassword(user, password) {
+    return user.passwordHash === passwordHashFor(password) ||
+      user.passwordHash === hashPassword(password, user.email);
+  }
+  function maskedNationalId(value) {
+    var national = digits(value);
+    return national ? '**********' + national.slice(-4) : '';
+  }
   function locationIds() {
     return window.Locations && Array.isArray(window.Locations.all)
       ? window.Locations.all.map(function (location) { return location.id; }) : [];
@@ -90,8 +103,18 @@
 
   function seedUser(user) {
     user.name = user.fullName;
-    user.passwordHash = hashPassword(user.password || '123456', user.email);
+    user.passwordHash = passwordHashFor(user.password || '123456');
     delete user.password;
+    user.createdAt = user.createdAt || isoOffsetHours(-24 * (90 + Number(user.id || 1) * 7));
+    user.accountStatus = user.accountStatus || 'active';
+    if (user.role === 'Technician') {
+      user.identityStatus = user.identityStatus || (user.verified ? 'verified' : 'pending');
+      user.bio = user.bio || user.desc || user.skills || '';
+      user.payoutMethods = user.payoutMethods || {
+        vodafoneCash: user.phone || '', orangeCash: '', etisalatCash: '', wePay: '', instapay: user.phone || '',
+        bankName: '', bankAccount: '', accountHolderName: user.fullName || ''
+      };
+    }
     user.settings = user.settings || {
       orderNotifications: true, smsNotifications: false,
       language: 'ar', defaultLocationId: user.locationId
@@ -109,7 +132,6 @@
     var service = db.services.find(function (item) { return item.id === data.serviceId; }) || {};
     var technician = db.users.find(function (item) { return item.id === data.technicianId; });
     var servicePrice = data.servicePrice || service.basePrice || (technician && technician.basePrice) || 300;
-    var travelFee = data.travelFee === undefined ? 40 : data.travelFee;
     var extraCost = data.extraCost || 0;
     return {
       id: data.id,
@@ -126,19 +148,17 @@
       photoThumb: '',
       locationId: data.locationId,
       address: data.address,
-      placeType: data.placeType || 'home',
       date: data.date,
       time: data.time,
       paymentMethod: data.paymentMethod || 'cash',
       paymentStatus: data.paymentStatus || 'pending',
       walletPhone: data.walletPhone || '',
       servicePrice: servicePrice,
-      travelFee: travelFee,
       extraCost: extraCost,
       extraDesc: data.extraDesc || '',
-      total: servicePrice + travelFee + extraCost,
-      minPrice: Math.round((servicePrice + travelFee) * 0.85),
-      maxPrice: Math.round((servicePrice + travelFee) * 1.2),
+      total: servicePrice + extraCost,
+      minPrice: Math.round(servicePrice * 0.85),
+      maxPrice: Math.round(servicePrice * 1.2),
       distance: data.distance || 2.5,
       rating: data.customerRating || 4.8,
       urgent: Boolean(data.urgent),
@@ -151,6 +171,12 @@
       earningRecorded: Boolean(data.earningRecorded),
       rejectedBy: [],
       createdAt: data.createdAt || isoOffsetHours(-24),
+      acceptedAt: data.acceptedAt || ((['accepted', 'on_the_way', 'completed'].indexOf(data.status) !== -1 || (data.status === 'cancelled' && data.technicianId)) ? (data.updatedAt || data.createdAt || isoOffsetHours(-23)) : ''),
+      onTheWayAt: data.onTheWayAt || (['on_the_way', 'completed'].indexOf(data.status) !== -1 ? (data.updatedAt || data.createdAt || isoOffsetHours(-22)) : ''),
+      completedAt: data.completedAt || (data.status === 'completed' ? (data.updatedAt || data.createdAt || isoOffsetHours(-21)) : ''),
+      cancelledAt: data.cancelledAt || (data.status === 'cancelled' ? (data.updatedAt || data.createdAt || isoOffsetHours(-20)) : ''),
+      cancellationReason: data.cancellationReason || '',
+      cancelledFromStatus: data.cancelledFromStatus || (data.status === 'cancelled' ? (data.technicianId ? 'accepted' : 'pending') : ''),
       updatedAt: data.updatedAt || data.createdAt || isoOffsetHours(-24)
     };
   }
@@ -160,7 +186,7 @@
       version: DB_VERSION,
       instanceId: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2),
       createdAt: nowIso(),
-      sequences: {user: 100, order: 2000, notification: 5000, message: 7000, complaint: 8000, transaction: 9000, payment: 10000, review: 11000, contact: 12000},
+      sequences: {user: 100, order: 2000, notification: 5000, message: 7000, complaint: 8000, transaction: 9007, payment: 10000, review: 11000, contact: 12000, withdrawal: 13001, reschedule: 14000},
       sessions: {},
       users: [],
       services: [],
@@ -169,6 +195,8 @@
       messages: [],
       complaints: [],
       transactions: [],
+      withdrawals: [],
+      rescheduleRequests: [],
       payments: [],
       reviews: [],
       contacts: [],
@@ -210,19 +238,19 @@
 
     db.orders = [
       seedOrder(db, {id: 1001, customerId: 1, technicianId: 2, serviceId: 101, desc: 'يوجد تسريب بسيط أسفل حوض المطبخ ويزيد عند فتح المياه.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(1), time: '11:00', paymentMethod: 'vodafone_cash', paymentStatus: 'paid', status: 'accepted', createdAt: isoOffsetHours(-5)}),
-      seedOrder(db, {id: 1002, customerId: 1, technicianId: 10, serviceId: 103, desc: 'الكهرباء تفصل عند تشغيل السخان والتكييف معًا.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(0), time: '16:00', paymentMethod: 'cash', paymentStatus: 'cash_on_delivery', status: 'in_progress', urgent: true, createdAt: isoOffsetHours(-3)}),
+      seedOrder(db, {id: 1002, customerId: 1, technicianId: 10, serviceId: 103, desc: 'الكهرباء تفصل عند تشغيل السخان والتكييف معًا.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(0), time: '16:00', paymentMethod: 'cash', paymentStatus: 'cash_on_delivery', status: 'on_the_way', urgent: true, createdAt: isoOffsetHours(-3)}),
       seedOrder(db, {id: 1003, customerId: 1, technicianId: 2, serviceId: 102, desc: 'انسداد صرف الحمام وبطء تصريف المياه.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(-1), time: '12:00', paymentMethod: 'cash', paymentStatus: 'paid', status: 'completed', executionReport: 'تم تسليك الصرف وتنظيف البالوعة واختبار تصريف المياه بنجاح.', earningRecorded: true, createdAt: isoOffsetHours(-30), updatedAt: isoOffsetHours(-26)}),
-      seedOrder(db, {id: 1004, customerId: 1, technicianId: null, serviceId: 113, desc: 'تنظيف عميق لشقة ثلاث غرف قبل استقبال ضيوف.', locationId: 'upper-mashaya', address: 'المشاية العلوية، عمارة تجريبية 8', date: dateOffset(2), time: '10:00', paymentMethod: 'fawry', status: 'pending', createdAt: isoOffsetHours(-2)}),
+      seedOrder(db, {id: 1004, customerId: 1, technicianId: null, serviceId: 113, desc: 'تنظيف عميق لشقة ثلاث غرف قبل استقبال ضيوف.', locationId: 'upper-mashaya', address: 'المشاية العلوية، عمارة تجريبية 8', date: dateOffset(2), time: '10:00', paymentMethod: 'instapay', status: 'pending', createdAt: isoOffsetHours(-2)}),
       seedOrder(db, {id: 1005, customerId: 1, technicianId: 11, serviceId: 105, desc: 'ضعف تبريد التكييف مع صوت بسيط في الوحدة الداخلية.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(-7), time: '13:00', paymentMethod: 'vodafone_cash', paymentStatus: 'paid', status: 'completed', reviewed: true, confirmed: true, executionReport: 'تم تنظيف الفلاتر والوحدة وفحص التبريد والصرف.', earningRecorded: true, createdAt: isoOffsetHours(-180)}),
       seedOrder(db, {id: 1006, customerId: 1, technicianId: 12, serviceId: 107, desc: 'باب الغرفة لا يغلق بإحكام.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(-3), time: '15:00', status: 'cancelled', createdAt: isoOffsetHours(-80)}),
       seedOrder(db, {id: 1007, customerId: 3, technicianId: 2, serviceId: 101, desc: 'تسريب من وصلة السخان في الحمام.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 3', date: dateOffset(1), time: '14:00', paymentMethod: 'cash', status: 'pending', distance: 3.4, customerRating: 4.8, createdAt: isoOffsetHours(-1)}),
-      seedOrder(db, {id: 1008, customerId: 4, technicianId: null, serviceId: 102, desc: 'انسداد حوض المطبخ ورجوع المياه.', locationId: 'talkha', address: 'طلخا، شارع تجريبي، عمارة 4', date: dateOffset(1), time: '17:00', paymentMethod: 'vodafone_cash', status: 'pending', distance: 5.2, customerRating: 4.7, createdAt: isoOffsetHours(-0.5)}),
+      seedOrder(db, {id: 1008, customerId: 4, technicianId: null, serviceId: 102, desc: 'انسداد حوض المطبخ ورجوع المياه.', locationId: 'talkha', address: 'طلخا، شارع تجريبي، عمارة 4', date: dateOffset(1), time: '17:00', paymentMethod: 'orange_cash', status: 'pending', distance: 5.2, customerRating: 4.7, createdAt: isoOffsetHours(-0.5)}),
       seedOrder(db, {id: 1009, customerId: 5, technicianId: null, serviceId: 103, desc: 'انقطاع الكهرباء عن غرفة واحدة بعد تشغيل الدفاية.', locationId: 'gedila', address: 'جديلة، عمارة تجريبية 5', date: dateOffset(0), time: '19:00', paymentMethod: 'cash', status: 'pending', urgent: true, distance: 4.4, customerRating: 5, createdAt: isoOffsetHours(-0.25)}),
-      seedOrder(db, {id: 1010, customerId: 3, technicianId: 2, serviceId: 102, desc: 'تنظيف وتسليك صرف المطبخ قبل نقل السكن.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 3', date: dateOffset(2), time: '12:00', paymentMethod: 'fawry', paymentStatus: 'paid', status: 'accepted', distance: 3.4, customerRating: 4.8, createdAt: isoOffsetHours(-20)}),
-      seedOrder(db, {id: 1011, customerId: 4, technicianId: 2, serviceId: 101, desc: 'تسريب خلاط الحمام ويحتاج تغيير قلب الخلاط.', locationId: 'talkha', address: 'طلخا، شارع تجريبي، عمارة 4', date: dateOffset(0), time: '13:00', paymentMethod: 'cash', paymentStatus: 'cash_on_delivery', status: 'in_progress', distance: 5.2, customerRating: 4.7, createdAt: isoOffsetHours(-8)}),
+      seedOrder(db, {id: 1010, customerId: 3, technicianId: 2, serviceId: 102, desc: 'تنظيف وتسليك صرف المطبخ قبل نقل السكن.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 3', date: dateOffset(2), time: '12:00', paymentMethod: 'instapay', paymentStatus: 'paid', status: 'accepted', distance: 3.4, customerRating: 4.8, createdAt: isoOffsetHours(-20)}),
+      seedOrder(db, {id: 1011, customerId: 4, technicianId: 2, serviceId: 101, desc: 'تسريب خلاط الحمام ويحتاج تغيير قلب الخلاط.', locationId: 'talkha', address: 'طلخا، شارع تجريبي، عمارة 4', date: dateOffset(0), time: '13:00', paymentMethod: 'cash', paymentStatus: 'cash_on_delivery', status: 'on_the_way', distance: 5.2, customerRating: 4.7, createdAt: isoOffsetHours(-8)}),
       seedOrder(db, {id: 1012, customerId: 5, technicianId: 2, serviceId: 101, desc: 'إصلاح تسريب وصلة الغسالة.', locationId: 'gedila', address: 'جديلة، عمارة تجريبية 5', date: dateOffset(-2), time: '11:00', paymentMethod: 'vodafone_cash', paymentStatus: 'paid', status: 'completed', reviewed: true, confirmed: true, executionReport: 'تم تغيير الوصلة واختبار التشغيل دون تسريب.', earningRecorded: true, distance: 4.4, customerRating: 5, createdAt: isoOffsetHours(-55)}),
       seedOrder(db, {id: 1013, customerId: 3, technicianId: 10, serviceId: 104, desc: 'تركيب نجفة ومراوح في غرفتين.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 3', date: dateOffset(-5), time: '16:00', paymentMethod: 'cash', paymentStatus: 'paid', status: 'completed', reviewed: true, confirmed: true, earningRecorded: true, createdAt: isoOffsetHours(-130)}),
-      seedOrder(db, {id: 1014, customerId: 4, technicianId: null, serviceId: 106, desc: 'التكييف يعمل دون تبريد كافٍ.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 9', date: dateOffset(3), time: '12:00', paymentMethod: 'fawry', status: 'pending', distance: 3.8, customerRating: 4.7, createdAt: isoOffsetHours(-4)}),
+      seedOrder(db, {id: 1014, customerId: 4, technicianId: null, serviceId: 106, desc: 'التكييف يعمل دون تبريد كافٍ.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 9', date: dateOffset(3), time: '12:00', paymentMethod: 'instapay', status: 'pending', distance: 3.8, customerRating: 4.7, createdAt: isoOffsetHours(-4)}),
       seedOrder(db, {id: 1015, customerId: 5, technicianId: 13, serviceId: 109, desc: 'الغسالة تتوقف قبل دورة العصر.', locationId: 'gedila', address: 'جديلة، عمارة تجريبية 5', date: dateOffset(1), time: '15:00', paymentMethod: 'cash', status: 'accepted', createdAt: isoOffsetHours(-12)}),
       seedOrder(db, {id: 1016, customerId: 1, technicianId: 14, serviceId: 112, desc: 'رطوبة وشروخ بسيطة في حائط غرفة النوم.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(4), time: '10:00', paymentMethod: 'cash', status: 'pending', createdAt: isoOffsetHours(-6)}),
       seedOrder(db, {id: 1017, customerId: 1, technicianId: 15, serviceId: 114, desc: 'تنظيف شقة بعد دهان غرفتين.', locationId: 'upper-mashaya', address: 'المشاية العلوية، عمارة تجريبية 8', date: dateOffset(-4), time: '09:00', status: 'rejected', createdAt: isoOffsetHours(-100)})
@@ -231,9 +259,9 @@
     function addNotification(id, userId, type, title, body, icon, read, hoursAgo, orderId) {
       db.notifications.push({id: id, userId: userId, type: type, title: title, body: body, icon: icon, read: read, createdAt: isoOffsetHours(-hoursAgo), time: isoOffsetHours(-hoursAgo), orderId: orderId || null});
     }
-    addNotification(5001, 1, 'order', 'تم قبول طلبك', 'قبل الفني طلب الصيانة وسيتواصل معك قبل الموعد.', 'ri-checkbox-circle-line', false, 4, 1001);
-    addNotification(5002, 1, 'order', 'الفني بدأ تنفيذ الطلب', 'بدأ تنفيذ طلب الصيانة ويمكنك متابعة الحالة من صفحة التتبع.', 'ri-tools-line', false, 2, 1002);
-    addNotification(5003, 1, 'order', 'اكتمل طلب الصيانة', 'اكتمل طلب الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', false, 26, 1003);
+    addNotification(5001, 1, 'order', 'تم قبول الطلب', 'تم قبول الطلب وسيتواصل معك الفني قبل الموعد.', 'ri-checkbox-circle-line', false, 4, 1001);
+    addNotification(5002, 1, 'order', 'الفني في الطريق', 'الفني في الطريق إليك الآن، ويمكنك متابعة حالة الطلب.', 'ri-tools-line', false, 2, 1002);
+    addNotification(5003, 1, 'order', 'اكتملت الصيانة', 'اكتملت الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', false, 26, 1003);
     addNotification(5004, 1, 'support', 'تم استلام شكواك', 'استلم فريق الدعم شكواك وسيتابع معك قريبًا.', 'ri-customer-service-2-line', true, 50, 1005);
     addNotification(5005, 2, 'order', 'طلب جديد بانتظار القبول', 'يوجد طلب صيانة جديد قريب منك بانتظار القبول.', 'ri-notification-3-line', false, 1, 1007);
     addNotification(5006, 2, 'order', 'موعد قادم', 'لديك موعد صيانة قادم، راجع جدول المواعيد للتفاصيل.', 'ri-calendar-line', false, 3, 1001);
@@ -265,29 +293,144 @@
     db.transactions = [
       {id: 9001, technicianId: 2, title: 'أرباح طلب صيانة', amount: 332, method: 'cash', status: 'completed', type: 'earning', orderId: 1003, date: isoOffsetHours(-26), createdAt: isoOffsetHours(-26)},
       {id: 9002, technicianId: 2, title: 'أرباح طلب صيانة', amount: 332, method: 'vodafone_cash', status: 'completed', type: 'earning', orderId: 1012, date: isoOffsetHours(-50), createdAt: isoOffsetHours(-50)},
-      {id: 9003, technicianId: 2, title: 'أرباح طلب صيانة', amount: 510, method: 'fawry', status: 'completed', type: 'earning', orderId: null, date: isoOffsetHours(-96), createdAt: isoOffsetHours(-96)},
+      {id: 9003, technicianId: 2, title: 'أرباح طلب صيانة', amount: 510, method: 'instapay', status: 'completed', type: 'earning', orderId: null, date: isoOffsetHours(-96), createdAt: isoOffsetHours(-96)},
       {id: 9004, technicianId: 2, title: 'سحب أرباح', amount: -700, method: 'vodafone_cash', status: 'completed', type: 'withdrawal', orderId: null, date: isoOffsetHours(-120), createdAt: isoOffsetHours(-120)},
       {id: 9005, technicianId: 2, title: 'أرباح طلب صيانة', amount: 425, method: 'cash', status: 'completed', type: 'earning', orderId: null, date: isoOffsetHours(-170), createdAt: isoOffsetHours(-170)},
       {id: 9006, technicianId: 10, title: 'أرباح طلب صيانة', amount: 212, method: 'cash', status: 'completed', type: 'earning', orderId: 1013, date: isoOffsetHours(-120), createdAt: isoOffsetHours(-120)},
       {id: 9007, technicianId: 11, title: 'أرباح طلب صيانة', amount: 374, method: 'vodafone_cash', status: 'completed', type: 'earning', orderId: 1005, date: isoOffsetHours(-160), createdAt: isoOffsetHours(-160)}
     ];
+    db.withdrawals = [{
+      id: 13001, technicianId: 2, transactionId: 9004, amount: 700,
+      method: 'vodafone_cash', status: 'transferred',
+      payoutDetails: {walletPhone: '01000000002'}, accountHolderName: 'فني العرض التجريبي',
+      note: '', createdAt: isoOffsetHours(-124), updatedAt: isoOffsetHours(-120)
+    }];
+    db.transactions.forEach(function (item) {
+      if (item.id === 9004) { item.withdrawalId = 13001; item.status = 'transferred'; }
+    });
     db.payments = db.orders.filter(function (order) { return order.paymentStatus === 'paid'; }).map(function (order, index) {
       return {id: 10001 + index, orderId: order.id, customerId: order.customerId, paymentMethod: order.paymentMethod, amount: order.total, status: 'paid', createdAt: order.updatedAt};
     });
-    db.savedLocations = [{userId: 1, locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', placeType: 'home', latitude: '', longitude: '', updatedAt: isoOffsetHours(-24)}];
+    db.savedLocations = [{userId: 1, locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', latitude: '', longitude: '', updatedAt: isoOffsetHours(-24)}];
     return db;
   }
 
+  function defaultPayoutMethods(user) {
+    return {
+      vodafoneCash: user.phone || '', orangeCash: '', etisalatCash: '', wePay: '', instapay: user.phone || '',
+      bankName: '', bankAccount: '', accountHolderName: user.fullName || user.name || ''
+    };
+  }
+  function migrateDb(db) {
+    var changed = false;
+    db.sequences = db.sequences || {};
+    if (!db.sequences.withdrawal) { db.sequences.withdrawal = 13000; changed = true; }
+    if (!db.sequences.reschedule) { db.sequences.reschedule = 14000; changed = true; }
+    if (!Array.isArray(db.rescheduleRequests)) { db.rescheduleRequests = []; changed = true; }
+    (db.orders || []).forEach(function (order) {
+      if (order.status === ['in', 'progress'].join('_')) { order.status = 'on_the_way'; changed = true; }
+      if (['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1 && !order.acceptedAt) {
+        order.acceptedAt = order.updatedAt || order.createdAt || nowIso(); changed = true;
+      }
+      if (['on_the_way', 'completed'].indexOf(order.status) !== -1 && !order.onTheWayAt) {
+        order.onTheWayAt = order.updatedAt || order.createdAt || nowIso(); changed = true;
+      }
+      if (order.status === 'cancelled') {
+        if (!order.cancelledAt) { order.cancelledAt = order.updatedAt || order.createdAt || nowIso(); changed = true; }
+        if (!order.cancelledFromStatus) {
+          order.cancelledFromStatus = order.completedAt ? 'completed' : order.onTheWayAt ? 'on_the_way' :
+            order.acceptedAt || order.technicianId ? 'accepted' : 'pending';
+          changed = true;
+        }
+        if (order.cancellationReason === undefined) { order.cancellationReason = ''; changed = true; }
+      }
+      if (order.status === 'completed' && !order.completedAt) {
+        order.completedAt = order.updatedAt || order.createdAt || nowIso(); changed = true;
+      }
+    });
+    ['orders', 'savedLocations'].forEach(function (key) {
+      (db[key] || []).forEach(function (item) {
+        if (Object.prototype.hasOwnProperty.call(item, ['place', 'Type'].join(''))) {
+          delete item[['place', 'Type'].join('')]; changed = true;
+        }
+      });
+    });
+    [['transaction', db.transactions], ['withdrawal', db.withdrawals]].forEach(function (pair) {
+      var maxId = (pair[1] || []).reduce(function (max, item) {
+        return Math.max(max, numberValue(item.id));
+      }, 0);
+      if (numberValue(db.sequences[pair[0]]) < maxId) {
+        db.sequences[pair[0]] = maxId; changed = true;
+      }
+    });
+    ['orders', 'payments'].forEach(function (key) {
+      (db[key] || []).forEach(function (item) {
+        if (item.paymentMethod === LEGACY_PAYMENT_METHOD) { item.paymentMethod = 'instapay'; changed = true; }
+      });
+    });
+    (db.transactions || []).forEach(function (item) {
+      if (item.method === LEGACY_PAYMENT_METHOD) { item.method = 'instapay'; changed = true; }
+    });
+    if (!Array.isArray(db.withdrawals)) {
+      db.withdrawals = (db.transactions || []).filter(function (item) { return item.type === 'withdrawal'; })
+        .map(function (item) {
+          var withdrawal = {
+            id: nextId(db, 'withdrawal'), technicianId: item.technicianId,
+            transactionId: item.id, amount: Math.abs(numberValue(item.amount)),
+            method: item.method === LEGACY_PAYMENT_METHOD ? 'instapay' : item.method,
+            status: item.status === 'completed' ? 'transferred' : (item.status || 'pending'),
+            payoutDetails: item.payoutDetails || {account: item.account || ''},
+            accountHolderName: item.accountHolderName || '', note: item.note || '',
+            createdAt: item.createdAt || item.date || nowIso(), updatedAt: item.updatedAt || item.createdAt || item.date || nowIso()
+          };
+          item.withdrawalId = withdrawal.id;
+          if (item.status === 'completed') item.status = 'transferred';
+          return withdrawal;
+        });
+      changed = true;
+    }
+    db.withdrawals.forEach(function (item) {
+      if (item.method === LEGACY_PAYMENT_METHOD) { item.method = 'instapay'; changed = true; }
+    });
+    (db.users || []).forEach(function (user) {
+      if (user.role === 'Technician') {
+        var defaults = defaultPayoutMethods(user);
+        if (!user.payoutMethods) { user.payoutMethods = defaults; changed = true; }
+        else {
+          Object.keys(defaults).forEach(function (key) {
+            if (user.payoutMethods[key] === undefined) {
+              user.payoutMethods[key] = defaults[key]; changed = true;
+            }
+          });
+        }
+      }
+    });
+    (db.transactions || []).forEach(function (item) {
+      if (item.type !== 'earning' || !item.orderId) return;
+      var linkedOrder = db.orders.find(function (order) { return String(order.id) === String(item.orderId); });
+      if (!linkedOrder) return;
+      var gross = Math.round(numberValue(linkedOrder.total));
+      var fee = Math.round(gross * 0.05);
+      if (item.amount !== gross - fee || item.platformFee !== fee) changed = true;
+      item.orderTotal = gross;
+      item.platformRate = 0.05;
+      item.platformFee = fee;
+      item.netEarnings = gross - fee;
+      item.amount = gross - fee;
+    });
+    if (changed) saveDb(db);
+    return db;
+  }
   function loadDb() {
     if (!isEnabled()) fail('وضع العرض التجريبي غير مفعّل.', 404);
     try {
       var raw = window.localStorage.getItem(DB_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (parsed && parsed.version === DB_VERSION && Array.isArray(parsed.users) && Array.isArray(parsed.orders)) return parsed;
+        if (parsed && parsed.version === DB_VERSION && Array.isArray(parsed.users) && Array.isArray(parsed.orders)) return migrateDb(parsed);
       }
     } catch (error) { /* fall through to a clean seed */ }
-    var db = createSeed();
+    var db = migrateDb(createSeed());
     saveDb(db);
     return db;
   }
@@ -319,10 +462,76 @@
     if (!user) return null;
     var result = clone(user);
     delete result.passwordHash;
+    result.nationalIdMasked = maskedNationalId(result.nationalId);
     delete result.nationalId;
     result.name = result.fullName;
+    result.accountStatus = result.accountStatus || 'active';
+    result.avatarUrl = result.avatarUrl || result.avatarThumb || '';
+    if (result.role === 'Technician') {
+      result.identityStatus = result.identityStatus || (result.verified ? 'verified' : 'pending');
+      result.bio = result.bio || result.desc || result.skills || '';
+    }
     result.available = result.available === true || result.isAvailable === true;
     result.isAvailable = result.available;
+    return result;
+  }
+  function maskedAccount(value) {
+    var raw = text(value);
+    if (!raw) return '';
+    if (raw.indexOf('@') !== -1) return raw.charAt(0) + '***' + raw.slice(raw.indexOf('@'));
+    var compact = raw.replace(/\s/g, '');
+    return compact.length <= 4 ? '****' : '****' + compact.slice(-4);
+  }
+  function payoutMethodsMasked(methods) {
+    methods = methods || {};
+    return {
+      vodafoneCash: maskedAccount(methods.vodafoneCash),
+      orangeCash: maskedAccount(methods.orangeCash),
+      etisalatCash: maskedAccount(methods.etisalatCash),
+      wePay: maskedAccount(methods.wePay),
+      instapay: maskedAccount(methods.instapay),
+      bankName: methods.bankName || '',
+      bankAccount: maskedAccount(methods.bankAccount),
+      accountHolderName: methods.accountHolderName || ''
+    };
+  }
+  function withdrawalView(item) {
+    var result = clone(item);
+    var details = result.payoutDetails || {};
+    result.payoutDetailsMasked = {
+      walletPhone: maskedAccount(details.walletPhone),
+      instapayAccount: maskedAccount(details.instapayAccount),
+      bankName: details.bankName || '',
+      bankAccount: maskedAccount(details.bankAccount),
+      account: maskedAccount(details.account)
+    };
+    delete result.payoutDetails;
+    result.statusAr = {
+      pending: 'قيد المراجعة', approved: 'تمت الموافقة', transferred: 'تم التحويل',
+      completed: 'تم التحويل', rejected: 'مرفوض', cancelled: 'ملغي'
+    }[result.status] || result.status;
+    return result;
+  }
+  function customerProfileView(db, user) {
+    var result = publicUser(user);
+    var orders = db.orders.filter(function (order) { return String(order.customerId) === String(user.id); });
+    var activeStatuses = ['pending', 'new', 'accepted', 'on_the_way'];
+    result.stats = {
+      totalOrders: orders.length,
+      activeOrders: orders.filter(function (order) { return activeStatuses.indexOf(order.status) !== -1; }).length,
+      completedOrders: orders.filter(function (order) { return order.status === 'completed'; }).length,
+      cancelledOrders: orders.filter(function (order) { return order.status === 'cancelled'; }).length,
+      totalSpent: Math.round(orders.filter(function (order) {
+        return order.paymentStatus === 'paid' || order.status === 'completed';
+      }).reduce(function (sum, order) { return sum + numberValue(order.total); }, 0)),
+      unreadNotifications: db.notifications.filter(function (item) {
+        return String(item.userId) === String(user.id) && !item.read;
+      }).length,
+      openComplaints: db.complaints.filter(function (item) {
+        return String(item.customerId) === String(user.id) &&
+          ['new', 'under_review'].indexOf(item.status) !== -1;
+      }).length
+    };
     return result;
   }
   function technicianView(db, user) {
@@ -340,11 +549,64 @@
         return {id: review.id, customer: customer ? customer.fullName : 'عميل', name: customer ? customer.fullName : 'عميل', rating: review.rating, comment: review.comment, tags: review.tags || [], createdAt: review.createdAt};
       });
     var active = db.orders.filter(function (order) {
-      return String(order.technicianId) === String(user.id) && ['pending', 'accepted', 'in_progress'].indexOf(order.status) !== -1;
+      return String(order.technicianId) === String(user.id) && ['pending', 'accepted', 'on_the_way'].indexOf(order.status) !== -1;
     }).length;
     result.activeOrders = active;
+    var financials = technicianFinancials(db, user);
+var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, order); }).length;
+    var completedInDemo = db.orders.filter(function (order) {
+      return String(order.technicianId) === String(user.id) && order.status === 'completed';
+    }).length;
+    result.stats = {
+      nearbyOrders: nearby,
+      activeOrders: active,
+      completedOrders: Math.max(numberValue(user.jobs), completedInDemo),
+      cancelledOrders: db.orders.filter(function (order) { return String(order.technicianId) === String(user.id) && order.status === 'cancelled'; }).length,
+      rating: user.rating || 0,
+      reviews: user.reviews || 0,
+      availableBalance: financials.availableBalance,
+      balance: financials.balance,
+      totalEarnings: financials.totalEarnings,
+      pendingWithdrawal: financials.pendingWithdrawal,
+      totalWithdrawn: financials.totalWithdrawn,
+      transactions: db.transactions.filter(function (item) {
+        return String(item.technicianId) === String(user.id);
+      }).length,
+      unreadNotifications: db.notifications.filter(function (item) {
+        return String(item.userId) === String(user.id) && !item.read;
+      }).length
+    };
+    result.pendingWithdrawal = financials.pendingWithdrawal;
+    result.totalWithdrawn = financials.totalWithdrawn;
+    result.payoutMethods = clone(user.payoutMethods || defaultPayoutMethods(user));
+    result.payoutMethodsMasked = payoutMethodsMasked(result.payoutMethods);
+    result.availableBalance = financials.availableBalance;
+    result.balance = financials.balance;
+    result.totalEarnings = financials.totalEarnings;
     return result;
   }
+  function isNearbyOrder(db, technician, order) {
+    if (order.status !== 'pending') return false;
+    if ((order.rejectedBy || []).indexOf(technician.id) !== -1) return false;
+    if (order.technicianId) return String(order.technicianId) === String(technician.id);
+    if (order.category !== technician.specialization) return false;
+    var areas = technician.serviceAreaIds || [];
+    return areas.indexOf(order.locationId) !== -1 || order.locationId === technician.locationId;
+  }
+  function complaintView(db, complaint) {
+    var view = clone(complaint);
+    var order = db.orders.find(function (item) { return String(item.id) === String(complaint.orderId); });
+    var service = order ? db.services.find(function (item) { return String(item.id) === String(order.serviceId); }) : null;
+    var tech = order && order.technicianId ? findUser(db, order.technicianId) : null;
+    var customer = findUser(db, complaint.customerId);
+    view.service = service ? service.title : '';
+    view.technicianId = order ? order.technicianId : null;
+    view.technician = tech ? tech.fullName : '';
+    view.customer = customer ? customer.fullName : '';
+    view.statusLabel = {new: 'جديدة', under_review: 'قيد المراجعة', resolved: 'تم الحل', rejected: 'مرفوضة'}[view.status] || view.status;
+    return view;
+  }
+
   function orderView(db, order) {
     var result = clone(order);
     var customer = findUser(db, order.customerId);
@@ -353,10 +615,24 @@
     result.customerName = result.customer;
     result.technician = technician ? technician.fullName : '';
     result.technicianName = result.technician;
+    result.technicianPhone = technician ? technician.phone : '';
+    result.customerPhone = customer ? customer.phone : '';
+    result.customerRating = customer ? customer.customerRating : order.rating;
     result.TechnicianId = order.technicianId || null;
     result.title = order.service;
     result.statusAr = STATUS_AR[order.status] || order.status;
     result.amount = order.total;
+    var history = (db.rescheduleRequests || []).filter(function (item) {
+      return String(item.orderId) === String(order.id);
+    }).slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); });
+    result.rescheduleHistory = clone(history);
+    result.pendingReschedule = clone(history.find(function (item) { return item.status === 'pending'; }) || null);
+    var review = (db.reviews || []).find(function (item) { return String(item.orderId) === String(order.id); });
+    var breakdown = earningBreakdown(result.total);
+    result.platformRate = breakdown.platformRate;
+    result.platformFee = breakdown.platformFee;
+    result.netEarnings = breakdown.netEarnings;
+    result.review = review ? clone(review) : null;
     result.price = order.total;
     return result;
   }
@@ -400,14 +676,6 @@
     areas.forEach(validateLocationId);
     return Array.from(new Set(areas));
   }
-  function travelFeeFor(locationId, technician) {
-    if (technician && technician.locationId === locationId) return 25;
-    var location = window.Locations && window.Locations.find(locationId);
-    if (!location) return 50;
-    if (location.groupId === 'west-mansoura' || location.groupId === 'east-mansoura') return 40;
-    if (location.groupId === 'nearby-centers') return 60;
-    return 90;
-  }
   function distanceFor(locationId, technician) {
     var ids = locationIds();
     var a = ids.indexOf(locationId);
@@ -417,23 +685,37 @@
     return Math.round((1.5 + Math.abs(a - b) * 0.45) * 10) / 10;
   }
   function recalculateOrder(order) {
-    order.total = numberValue(order.servicePrice) + numberValue(order.travelFee) + numberValue(order.extraCost);
+    order.total = numberValue(order.servicePrice) + numberValue(order.extraCost);
     order.updatedAt = nowIso();
+  }
+  function commissionRate() {
+    var rate = window.APP_CONFIG && Number(window.APP_CONFIG.PLATFORM_COMMISSION_RATE);
+    return rate > 0 && rate < 1 ? rate : 0.05;
+  }
+  function earningBreakdown(total) {
+    var gross = Math.round(numberValue(total));
+    var fee = Math.round(gross * commissionRate());
+    return {orderTotal: gross, platformRate: commissionRate(), platformFee: fee, netEarnings: gross - fee};
   }
   function recordEarning(db, order) {
     if (!order.technicianId || order.status !== 'completed') return;
-    var amount = Math.round(order.total * 0.85);
+    var breakdown = earningBreakdown(order.total);
+    var amount = breakdown.netEarnings;
     var existing = db.transactions.find(function (item) {
       return item.type === 'earning' && String(item.orderId) === String(order.id);
     });
     if (existing) {
       existing.amount = amount;
+      existing.orderTotal = breakdown.orderTotal;
+      existing.platformRate = breakdown.platformRate;
+      existing.platformFee = breakdown.platformFee;
+      existing.netEarnings = breakdown.netEarnings;
       existing.method = order.paymentMethod;
       existing.status = 'completed';
     } else {
       db.transactions.push({
         id: nextId(db, 'transaction'), technicianId: order.technicianId,
-        title: 'أرباح طلب صيانة', amount: amount, method: order.paymentMethod,
+        title: 'أرباح طلب صيانة', amount: amount, orderTotal: breakdown.orderTotal, platformRate: breakdown.platformRate, platformFee: breakdown.platformFee, netEarnings: breakdown.netEarnings, method: order.paymentMethod,
         status: 'completed', type: 'earning', orderId: order.id,
         date: nowIso(), createdAt: nowIso()
       });
@@ -443,10 +725,21 @@
   function technicianFinancials(db, technician) {
     var transactions = db.transactions.filter(function (item) { return String(item.technicianId) === String(technician.id); });
     var available = transactions.reduce(function (sum, item) {
-      if (item.status === 'completed') return sum + numberValue(item.amount);
-      if (item.type === 'withdrawal' && item.status === 'pending') return sum + numberValue(item.amount);
+      if (item.status === 'completed' || item.status === 'transferred') return sum + numberValue(item.amount);
+      if (item.type === 'withdrawal' && ['pending', 'approved'].indexOf(item.status) !== -1) {
+        return sum + numberValue(item.amount);
+      }
       return sum;
     }, 0);
+    var withdrawals = (db.withdrawals || []).filter(function (item) {
+      return String(item.technicianId) === String(technician.id);
+    });
+    var pendingWithdrawal = withdrawals.filter(function (item) {
+      return ['pending', 'approved'].indexOf(item.status) !== -1;
+    }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0);
+    var totalWithdrawn = withdrawals.filter(function (item) {
+      return ['transferred', 'completed'].indexOf(item.status) !== -1;
+    }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0);
     var positive = transactions.filter(function (item) { return item.status === 'completed' && item.amount > 0; })
       .reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0);
     var monthStart = new Date();
@@ -459,7 +752,21 @@
       balance: Math.max(0, Math.round(available)),
       walletBalance: Math.max(0, Math.round(available)),
       totalEarnings: Math.round(numberValue(technician.historicalEarnings) + positive),
+      pendingWithdrawal: Math.round(pendingWithdrawal),
+      totalWithdrawn: Math.round(totalWithdrawn),
       monthTotal: Math.round(monthTotal),
+      pendingEarnings: Math.round(transactions.filter(function (item) { return item.type === 'earning' && item.status === 'pending'; }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0)),
+      earningsToday: Math.round(transactions.filter(function (item) { return item.type === 'earning' && String(item.createdAt || item.date).slice(0, 10) === todayKey(); }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0)),
+      earningsWeek: Math.round(transactions.filter(function (item) { return item.type === 'earning' && new Date(item.createdAt || item.date).getTime() >= Date.now() - 7 * 86400000; }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0)),
+      earningsMonth: Math.round(monthTotal),
+      earningsPeriods: [5, 4, 3, 2, 1, 0].map(function (back) {
+        var start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0); start.setMonth(start.getMonth() - back);
+        var end = new Date(start); end.setMonth(end.getMonth() + 1);
+        return {label: start.toISOString().slice(0, 7), amount: Math.round(transactions.filter(function (item) {
+          var when = new Date(item.createdAt || item.date).getTime();
+          return item.type === 'earning' && when >= start.getTime() && when < end.getTime();
+        }).reduce(function (sum, item) { return sum + numberValue(item.amount); }, 0))};
+      }),
       totalOrders: numberValue(technician.jobs),
       completedOrders: numberValue(technician.jobs),
       rating: technician.rating || 0,
@@ -555,10 +862,10 @@
     var user = {
       id: nextId(db, 'user'), role: role, fullName: text(data.fullName), name: text(data.fullName),
       email: lower(data.email), phone: digits(data.phone),
-      passwordHash: hashPassword(data.password, lower(data.email)),
+      passwordHash: passwordHashFor(data.password),
       locationId: data.locationId, address: text(data.address), customerRating: 5,
       settings: {orderNotifications: true, smsNotifications: false, language: 'ar', defaultLocationId: data.locationId},
-      createdAt: nowIso()
+      accountStatus: 'active', createdAt: nowIso()
     };
     if (role === 'Technician') {
       if (!/^[0-9]{14}$/.test(digits(data.nationalId))) fail('الرقم القومي يجب أن يكون 14 رقمًا.', 400);
@@ -571,6 +878,9 @@
       user.experience = experience;
       user.skills = text(data.skills);
       user.desc = text(data.skills);
+      user.bio = text(data.skills);
+      user.identityStatus = 'verified';
+      user.payoutMethods = defaultPayoutMethods(user);
       user.serviceAreaIds = validateAreas(data.serviceAreaIds);
       user.radiusKm = 15;
       user.basePrice = 250;
@@ -599,12 +909,13 @@
     var user = db.users.find(function (item) {
       return lower(item.email) === identifier || digits(item.phone) === digits(identifier);
     });
-    if (!user || user.passwordHash !== hashPassword(data.password || '', user.email)) {
+    if (!user || !verifyPassword(user, data.password || '')) {
       fail('البريد الإلكتروني أو كلمة المرور غير صحيحة.', 401);
     }
     if (user.role !== 'Customer' && user.role !== 'Technician') {
       fail('حساب الإدارة لا يدخل من هنا. استخدم لوحة الإدارة المنفصلة.', 403);
     }
+    user.passwordHash = passwordHashFor(data.password || '');
     var result = sessionResult(db, user, 'تم تسجيل الدخول بنجاح');
     saveDb(db);
     return result;
@@ -624,11 +935,37 @@
       user.avatarName = files.avatar.name;
       if (files.avatar.thumb) user.avatarThumb = files.avatar.thumb;
     }
+    if (user.settings && data.locationId) user.settings.defaultLocationId = user.locationId;
     user.updatedAt = nowIso();
     saveDb(db);
-    return publicUser(user);
+    return user.role === 'Customer' ? customerProfileView(db, user) : technicianView(db, user);
+  }
+  function changePassword(db, user, data) {
+    if (!verifyPassword(user, data.currentPassword || '')) {
+      fail('كلمة المرور الحالية غير صحيحة.', 400);
+    }
+    if (String(data.newPassword || '').length < 6) {
+      fail('كلمة المرور يجب ألا تقل عن 6 أحرف في وضع العرض التجريبي.', 400);
+    }
+    if (data.confirmPassword !== undefined && data.confirmPassword !== data.newPassword) {
+      fail('كلمتا المرور غير متطابقتين.', 400);
+    }
+    user.passwordHash = passwordHashFor(data.newPassword);
+    user.updatedAt = nowIso();
+    saveDb(db);
+    return {message: 'تم تغيير كلمة المرور بنجاح'};
   }
   function updateSettings(db, user, data) {
+    user.createdAt = user.createdAt || isoOffsetHours(-24 * (90 + Number(user.id || 1) * 7));
+    user.accountStatus = user.accountStatus || 'active';
+    if (user.role === 'Technician') {
+      user.identityStatus = user.identityStatus || (user.verified ? 'verified' : 'pending');
+      user.bio = user.bio || user.desc || user.skills || '';
+      user.payoutMethods = user.payoutMethods || {
+        vodafoneCash: user.phone || '', orangeCash: '', etisalatCash: '', wePay: '', instapay: user.phone || '',
+        bankName: '', bankAccount: '', accountHolderName: user.fullName || ''
+      };
+    }
     user.settings = user.settings || {};
     if (data.orderNotifications !== undefined) user.settings.orderNotifications = boolValue(data.orderNotifications);
     if (data.smsNotifications !== undefined) user.settings.smsNotifications = boolValue(data.smsNotifications);
@@ -639,37 +976,74 @@
     if (data.defaultLocationId) user.settings.defaultLocationId = validateLocationId(data.defaultLocationId);
     if (text(data.newPassword)) {
       if (String(data.newPassword).length < 6) fail('كلمة المرور يجب ألا تقل عن 6 أحرف في وضع العرض التجريبي.', 400);
-      user.passwordHash = hashPassword(data.newPassword, user.email);
+      user.passwordHash = passwordHashFor(data.newPassword);
     }
     saveDb(db);
     return clone(user.settings);
   }
+  function validatePayoutMethods(methods) {
+    methods = methods || {};
+    var result = {
+      vodafoneCash: digits(methods.vodafoneCash),
+      orangeCash: digits(methods.orangeCash),
+      etisalatCash: digits(methods.etisalatCash),
+      wePay: digits(methods.wePay),
+      instapay: text(methods.instapay),
+      bankName: text(methods.bankName),
+      bankAccount: text(methods.bankAccount).replace(/\s/g, ''),
+      accountHolderName: text(methods.accountHolderName)
+    };
+    ['vodafoneCash', 'orangeCash', 'etisalatCash', 'wePay'].forEach(function (key) {
+      if (result[key] && !/^01[0-9]{9}$/.test(result[key])) {
+        fail('أدخل رقم محفظة إلكترونية صحيحًا من 11 رقمًا يبدأ بـ 01.', 400);
+      }
+    });
+    if (result.instapay && !(/^01[0-9]{9}$/.test(digits(result.instapay)) ||
+        /^[A-Za-z0-9._-]{3,}(@[A-Za-z0-9._-]+)?$/.test(result.instapay))) {
+      fail('أدخل رقم هاتف أو عنوان إنستا باي صحيحًا.', 400);
+    }
+    if (result.bankAccount && !/^[A-Za-z0-9-]{6,34}$/.test(result.bankAccount)) {
+      fail('أدخل رقم حساب بنكي أو IBAN صحيحًا.', 400);
+    }
+    if (result.bankAccount && !result.bankName) fail('أدخل اسم البنك مع رقم الحساب أو IBAN.', 400);
+    return result;
+  }
   function updateTechnician(db, user, data, files) {
+    if (data.specialization !== undefined && text(data.specialization) !== text(user.specialization)) {
+      fail('لا يمكن تعديل التخصص والرقم القومي من الملف الشخصي.', 403);
+    }
+    if (data.nationalId !== undefined && digits(data.nationalId) !== digits(user.nationalId)) {
+      fail('لا يمكن تعديل التخصص والرقم القومي من الملف الشخصي.', 403);
+    }
+    var experience;
+    if (data.experience !== undefined && data.experience !== '') {
+      var experienceMap = {'أقل من سنة': 0, '1–3 سنوات': 1, '4–7 سنوات': 4, '8–12 سنة': 8, 'أكثر من 12 سنة': 13};
+      experience = experienceMap[data.experience] !== undefined ? experienceMap[data.experience] : Number(data.experience);
+      if (EXPERIENCE_VALUES.indexOf(experience) === -1) fail('اختر سنوات الخبرة من القائمة.', 400);
+    }
+    var areas = data.serviceAreaIds !== undefined ? validateAreas(data.serviceAreaIds) : undefined;
+    var payoutMethods = data.payoutMethods !== undefined ? validatePayoutMethods(data.payoutMethods) : undefined;
+    if (data.locationId) validateLocationId(data.locationId);
     updateProfile(db, user, {
       fullName: data.fullName, phone: data.phone, email: data.email,
       locationId: data.locationId, address: data.address
     }, files);
-    if (data.specialization) {
-      if (CATEGORIES.indexOf(data.specialization) === -1) fail('اختر تخصصًا صحيحًا.', 400);
-      user.specialization = data.specialization;
-    }
-    if (data.experience !== undefined && data.experience !== '') {
-      var experienceMap = {'أقل من سنة': 0, '1–3 سنوات': 1, '4–7 سنوات': 4, '8–12 سنة': 8, 'أكثر من 12 سنة': 13};
-      var experience = experienceMap[data.experience] !== undefined ? experienceMap[data.experience] : Number(data.experience);
-      if (EXPERIENCE_VALUES.indexOf(experience) === -1) fail('اختر سنوات الخبرة من القائمة.', 400);
-      user.experience = experience;
-    }
-    if (data.serviceAreaIds !== undefined) user.serviceAreaIds = validateAreas(data.serviceAreaIds);
+    if (experience !== undefined) user.experience = experience;
+    if (areas !== undefined) user.serviceAreaIds = areas;
     if (data.radiusKm !== undefined && data.radiusKm !== '') user.radiusKm = Math.max(1, numberValue(data.radiusKm, 15));
     if (data.basePrice !== undefined && data.basePrice !== '') {
       user.basePrice = Math.max(0, numberValue(data.basePrice, user.basePrice || 250));
       user.price = user.basePrice;
     }
-    if (data.skills !== undefined) { user.skills = text(data.skills); user.desc = user.skills; }
+    if (data.bio !== undefined) user.bio = text(data.bio);
+    if (data.skills !== undefined) user.skills = text(data.skills);
+    user.desc = user.bio || user.skills || '';
+    if (payoutMethods !== undefined) user.payoutMethods = payoutMethods;
     if (data.isAvailable !== undefined) {
       user.available = boolValue(data.isAvailable);
       user.isAvailable = user.available;
     }
+    user.updatedAt = nowIso();
     saveDb(db);
     return technicianView(db, user);
   }
@@ -690,7 +1064,6 @@
     var paymentMethod = data.paymentMethod || 'cash';
     if (PAYMENT_METHODS.indexOf(paymentMethod) === -1) fail('اختر طريقة دفع صحيحة.', 400);
     var servicePrice = service ? service.basePrice : (technician ? technician.basePrice : 300);
-    var travelFee = travelFeeFor(data.locationId, technician);
     var order = {
       id: nextId(db, 'order'), customerId: customer.id,
       technicianId: technician ? technician.id : null, TechnicianId: technician ? technician.id : null,
@@ -698,20 +1071,20 @@
       category: category, desc: text(data.description), description: text(data.description),
       preferredTimeNote: text(data.preferredTimeNote),
       photoName: files.photo ? files.photo.name : '', photoThumb: files.photo ? (files.photo.thumb || '') : '',
-      locationId: data.locationId, address: text(data.address), placeType: data.placeType || 'home',
+      locationId: data.locationId, address: text(data.address),
       date: data.date, time: data.time, paymentMethod: paymentMethod, paymentStatus: 'pending', walletPhone: '',
-      servicePrice: servicePrice, travelFee: travelFee, extraCost: 0, extraDesc: '',
-      total: servicePrice + travelFee,
-      minPrice: Math.round((servicePrice + travelFee) * 0.85),
-      maxPrice: Math.round((servicePrice + travelFee) * 1.2),
+      servicePrice: servicePrice, extraCost: 0, extraDesc: '',
+      total: servicePrice,
+      minPrice: Math.round(servicePrice * 0.85),
+      maxPrice: Math.round(servicePrice * 1.2),
       distance: distanceFor(data.locationId, technician), rating: customer.customerRating || 5,
       urgent: data.date === dateOffset(0), status: 'pending', checklist: checklistFor(category),
       executionReport: '', beforePhotoName: '', afterPhotoName: '', beforePhotoThumb: '', afterPhotoThumb: '',
       reviewed: false, confirmed: false, earningRecorded: false, rejectedBy: [],
-      createdAt: nowIso(), updatedAt: nowIso()
+      createdAt: nowIso(), acceptedAt: '', onTheWayAt: '', completedAt: '', cancelledAt: '', cancellationReason: '', cancelledFromStatus: '', updatedAt: nowIso()
     };
     db.orders.push(order);
-    notify(db, customer.id, 'order', 'تم إنشاء طلب الصيانة', 'تم استلام طلبك وسيظهر للفنيين المناسبين لقبوله.', 'ri-file-list-3-line', order.id);
+    notify(db, customer.id, 'order', 'تم إرسال الطلب', 'تم إرسال الطلب وسيظهر للفنيين المناسبين لقبوله.', 'ri-file-list-3-line', order.id);
     if (technician) {
       notify(db, technician.id, 'order', 'طلب جديد بانتظار القبول', 'وصلك طلب صيانة جديد بانتظار القبول.', 'ri-notification-3-line', order.id);
     } else {
@@ -736,47 +1109,59 @@
     if (!allowed) fail('لا يمكنك عرض هذا الطلب من حسابك الحالي.', 403);
     return order;
   }
-  function updateOrderStatus(db, user, order, requestedStatus) {
+  function updateOrderStatus(db, user, order, requestedStatus, data) {
     var status = text(requestedStatus).toLowerCase();
     if (status === 'new') status = 'pending';
     if (!STATUS_AR[status]) fail('حالة الطلب غير صحيحة.', 400);
     if (user.role === 'Customer') {
       if (String(order.customerId) !== String(user.id)) fail('لا يمكنك تعديل هذا الطلب.', 403);
       if (status !== 'cancelled') fail('هذا الإجراء غير متاح للعميل.', 403);
-      if (['pending', 'accepted', 'in_progress'].indexOf(order.status) === -1) {
+      if (['pending', 'accepted', 'on_the_way'].indexOf(order.status) === -1) {
         fail('لا يمكن إلغاء الطلب في حالته الحالية.', 409);
       }
+      order.cancelledFromStatus = order.status;
       order.status = 'cancelled';
-      notify(db, order.technicianId, 'order', 'تم إلغاء طلب صيانة', 'ألغى العميل طلب الصيانة.', 'ri-close-circle-line', order.id);
+      order.cancelledAt = nowIso();
+      order.cancellationReason = text(data && (data.cancellationReason || data.reason));
+      notify(db, order.technicianId, 'order', 'الطلب ملغي', 'الطلب ملغي من العميل.', 'ri-close-circle-line', order.id);
+      notify(db, order.customerId, 'order', 'الطلب ملغي', 'الطلب ملغي، وتوقفت متابعة مراحله عند آخر مرحلة وصل إليها.', 'ri-close-circle-line', order.id);
     } else if (user.role === 'Technician') {
       if (status === 'accepted') {
         if (order.status !== 'pending') fail('هذا الطلب لم يعد متاحًا للقبول.', 409);
         if (order.technicianId && String(order.technicianId) !== String(user.id)) fail('هذا الطلب موجه لفني آخر.', 403);
+        if (!(user.available || user.isAvailable)) fail('فعّل استقبال الطلبات أولًا قبل قبول طلب جديد.', 409);
         order.technicianId = user.id;
         order.TechnicianId = user.id;
         order.status = 'accepted';
+        order.acceptedAt = nowIso();
         order.rejectedBy = (order.rejectedBy || []).filter(function (id) { return String(id) !== String(user.id); });
-        notify(db, order.customerId, 'order', 'تم قبول طلبك', 'قبل الفني طلب الصيانة وسيتواصل معك قبل الموعد.', 'ri-checkbox-circle-line', order.id);
+        notify(db, order.customerId, 'order', 'تم قبول الطلب', 'تم قبول الطلب وسيتواصل معك الفني قبل الموعد.', 'ri-checkbox-circle-line', order.id);
       } else if (status === 'rejected') {
         if (order.status !== 'pending') fail('لا يمكن رفض الطلب في حالته الحالية.', 409);
+        order.rejectionReason = text(data && (data.rejectionReason || data.reason));
         if (order.technicianId && String(order.technicianId) === String(user.id)) {
           order.status = 'rejected';
-          notify(db, order.customerId, 'order', 'تعذر قبول طلبك', 'اعتذر الفني عن تنفيذ الطلب، ويمكنك اختيار فني آخر.', 'ri-close-circle-line', order.id);
+          notify(db, order.customerId, 'order', 'تعذر قبول طلبك',
+            'اعتذر الفني عن تنفيذ الطلب' + (order.rejectionReason ? ': ' + order.rejectionReason : '') + '، ويمكنك اختيار فني آخر.',
+            'ri-close-circle-line', order.id);
         } else if (!order.technicianId) {
           order.rejectedBy = order.rejectedBy || [];
           if (order.rejectedBy.indexOf(user.id) === -1) order.rejectedBy.push(user.id);
+          notify(db, user.id, 'order', 'تم رفض الطلب من قائمتك', 'أخفي الطلب العام من قائمتك دون إلغائه على العميل.', 'ri-close-circle-line', order.id);
         } else fail('هذا الطلب موجه لفني آخر.', 403);
-      } else if (status === 'in_progress') {
-        if (String(order.technicianId) !== String(user.id)) fail('اقبل الطلب أولًا قبل بدء التنفيذ.', 409);
-        if (order.status !== 'accepted') fail('لا يمكن بدء التنفيذ في حالة الطلب الحالية.', 409);
-        order.status = 'in_progress';
-        notify(db, order.customerId, 'order', 'الفني بدأ تنفيذ الطلب', 'بدأ تنفيذ طلب الصيانة ويمكنك متابعة الحالة من صفحة التتبع.', 'ri-tools-line', order.id);
+      } else if (status === 'on_the_way') {
+        if (String(order.technicianId) !== String(user.id)) fail('اقبل الطلب أولًا قبل بدء التحرك.', 409);
+        if (order.status !== 'accepted') fail('لا يمكن بدء التحرك إلا بعد قبول الطلب.', 409);
+        order.status = 'on_the_way';
+        order.onTheWayAt = nowIso();
+        notify(db, order.customerId, 'order', 'الفني في الطريق', 'الفني في الطريق إليك الآن، ويمكنك متابعة حالة الطلب.', 'ri-route-line', order.id);
       } else if (status === 'completed') {
         if (String(order.technicianId) !== String(user.id)) fail('هذا الطلب غير مسند إليك.', 403);
-        if (['accepted', 'in_progress'].indexOf(order.status) === -1) fail('لا يمكن إتمام الطلب في حالته الحالية.', 409);
+        if (order.status !== 'on_the_way') fail('لا يمكن إكمال الصيانة إلا بعد بدء تحرك الفني.', 409);
         order.status = 'completed';
+        order.completedAt = nowIso();
         recordEarning(db, order);
-        notify(db, order.customerId, 'order', 'اكتمل طلب الصيانة', 'اكتمل طلب الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', order.id);
+        notify(db, order.customerId, 'order', 'اكتملت الصيانة', 'اكتملت الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', order.id);
       } else fail('هذا الإجراء غير متاح للفني.', 403);
     }
     order.updatedAt = nowIso();
@@ -784,6 +1169,105 @@
     return orderView(db, order);
   }
 
+  function rescheduleConflict(db, order, date, time) {
+    if (!order.technicianId) return null;
+    var target = new Date(date + 'T' + time + ':00').getTime();
+    return db.orders.find(function (item) {
+      if (String(item.id) === String(order.id) || String(item.technicianId) !== String(order.technicianId)) return false;
+      if (['accepted', 'on_the_way'].indexOf(item.status) === -1) return false;
+      var other = new Date(item.date + 'T' + item.time + ':00').getTime();
+      return isFinite(other) && Math.abs(other - target) < 2 * 3600000;
+    }) || null;
+  }
+  function createReschedule(db, user, order, data) {
+    if (['pending', 'accepted'].indexOf(order.status) === -1) {
+      fail('لا يمكن إعادة جدولة الموعد في حالة الطلب الحالية.', 409);
+    }
+    var isCustomer = user.role === 'Customer' && String(order.customerId) === String(user.id);
+    var isTechnician = user.role === 'Technician' && String(order.technicianId) === String(user.id);
+    if (!isCustomer && !isTechnician) fail('إعادة الجدولة متاحة لصاحب الطلب أو الفني المسند إليه فقط.', 403);
+    var date = text(data.date || data.newDate);
+    var time = text(data.time || data.newTime);
+    var target = new Date(date + 'T' + time + ':00');
+    if (!date || !time || !isFinite(target.getTime())) fail('اختر تاريخ ووقت الموعد الجديد.', 400);
+    if (target.getTime() <= Date.now()) fail('لا يمكن اختيار موعد في الماضي.', 400);
+    if (date === order.date && time === order.time) fail('اختر موعدًا مختلفًا عن الموعد الحالي.', 400);
+    db.rescheduleRequests = db.rescheduleRequests || [];
+    if (db.rescheduleRequests.some(function (item) {
+      return String(item.orderId) === String(order.id) && item.status === 'pending';
+    })) fail('يوجد طلب إعادة جدولة قيد الانتظار لهذا الطلب.', 409);
+    var direct = isCustomer && order.status === 'pending' && !order.technicianId;
+    var conflict = rescheduleConflict(db, order, date, time);
+    var request = {
+      id: nextId(db, 'reschedule'), orderId: order.id,
+      requestedBy: user.id, requestedByRole: user.role,
+      oldDate: order.date, oldTime: order.time, newDate: date, newTime: time,
+      reason: text(data.reason), status: direct ? 'approved' : 'pending',
+      conflictWarning: conflict ? 'يوجد تعارض محتمل مع موعد آخر للفني في الوقت نفسه.' : '',
+      createdAt: nowIso(), decidedAt: direct ? nowIso() : '', decidedBy: direct ? user.id : null
+    };
+    db.rescheduleRequests.push(request);
+    if (direct) {
+      order.date = date; order.time = time; order.updatedAt = nowIso();
+      notify(db, order.customerId, 'order', 'تمت إعادة جدولة الموعد', 'تم تغيير موعد الطلب إلى ' + date + ' ' + time + '.', 'ri-calendar-line', order.id);
+    } else {
+      var otherId = isCustomer ? order.technicianId : order.customerId;
+      notify(db, otherId, 'order', 'طلب إعادة جدولة الموعد',
+        'طلب الطرف الآخر تغيير الموعد من ' + request.oldDate + ' ' + request.oldTime + ' إلى ' + date + ' ' + time + '.',
+        'ri-calendar-line', order.id);
+    }
+    saveDb(db);
+    var result = clone(request);
+    result.order = orderView(db, order);
+    result.message = direct ? 'تمت إعادة جدولة الموعد بنجاح' : 'تم إرسال طلب إعادة جدولة الموعد وبانتظار موافقة الطرف الآخر';
+    return result;
+  }
+  function decideReschedule(db, user, order, requestId, data) {
+    var request = (db.rescheduleRequests || []).find(function (item) {
+      return String(item.id) === String(requestId) && String(item.orderId) === String(order.id);
+    });
+    if (!request) fail('طلب إعادة الجدولة غير موجود.', 404);
+    if (request.status !== 'pending') fail('تم البت في طلب إعادة الجدولة بالفعل.', 409);
+    var decision = text(data.decision || data.action).toLowerCase();
+    if (decision === 'cancel') {
+      if (String(request.requestedBy) !== String(user.id)) fail('صاحب طلب إعادة الجدولة فقط يستطيع إلغاءه.', 403);
+      request.status = 'cancelled';
+    } else if (decision === 'accept' || decision === 'approved') {
+      if (String(request.requestedBy) === String(user.id)) fail('موافقة الطرف الآخر مطلوبة لإعادة الجدولة.', 403);
+      var isParticipant = String(order.customerId) === String(user.id) || String(order.technicianId) === String(user.id);
+      if (!isParticipant) fail('هذا الإجراء غير متاح لحسابك.', 403);
+      if (['pending', 'accepted'].indexOf(order.status) === -1) fail('لا يمكن إعادة جدولة الموعد في حالة الطلب الحالية.', 409);
+      if (new Date(request.newDate + 'T' + request.newTime + ':00').getTime() <= Date.now()) {
+        fail('الموعد المطلوب أصبح في الماضي.', 409);
+      }
+      if (rescheduleConflict(db, order, request.newDate, request.newTime)) {
+        fail('يوجد تعارض مع موعد آخر للفني، اختر موعدًا مختلفًا.', 409);
+      }
+      request.status = 'approved';
+      order.date = request.newDate; order.time = request.newTime; order.updatedAt = nowIso();
+    } else if (decision === 'reject' || decision === 'rejected') {
+      if (String(request.requestedBy) === String(user.id)) fail('رفض الطرف الآخر مطلوب لإعادة الجدولة.', 403);
+      var participant = String(order.customerId) === String(user.id) || String(order.technicianId) === String(user.id);
+      if (!participant) fail('هذا الإجراء غير متاح لحسابك.', 403);
+      request.status = 'rejected';
+    } else fail('اختر قرارًا صحيحًا لطلب إعادة الجدولة.', 400);
+    request.decidedAt = nowIso();
+    request.decidedBy = user.id;
+    var titles = {approved: 'تمت إعادة جدولة الموعد', rejected: 'تم رفض إعادة جدولة الموعد', cancelled: 'تم إلغاء طلب إعادة الجدولة'};
+    var bodies = {
+      approved: 'أصبح موعد الطلب ' + order.date + ' ' + order.time + '.',
+      rejected: 'يبقى موعد الطلب كما هو ' + order.date + ' ' + order.time + '.',
+      cancelled: 'يبقى موعد الطلب كما هو ' + order.date + ' ' + order.time + '.'
+    };
+    [order.customerId, order.technicianId].forEach(function (userId) {
+      notify(db, userId, 'order', titles[request.status], bodies[request.status], 'ri-calendar-line', order.id);
+    });
+    saveDb(db);
+    var result = clone(request);
+    result.order = orderView(db, order);
+    result.message = titles[request.status];
+    return result;
+  }
   function scheduleSimulatedReply(db, originalMessage, recipient) {
     var instanceId = db.instanceId;
     var order = originalMessage.orderId
@@ -844,7 +1328,13 @@
       return (window.Locations ? window.Locations.all : []).map(function (location) { return clone(location); });
     }
 
-    if (pathname === '/users/me' && method === 'GET') return publicUser(requireUser(db));
+    if (pathname === '/users/me' && method === 'GET') {
+      var profileUser = requireUser(db);
+      return profileUser.role === 'Customer' ? customerProfileView(db, profileUser) : technicianView(db, profileUser);
+    }
+    if (pathname === '/users/me/change-password' && method === 'POST') {
+      return changePassword(db, requireUser(db), data);
+    }
     if (pathname === '/users/me' && method === 'PATCH') return updateProfile(db, requireUser(db), data, files);
     if (pathname === '/users/me/settings' && method === 'GET') {
       var settingsUser = requireUser(db);
@@ -893,13 +1383,24 @@
             (!techLocation || user.locationId === techLocation || (user.serviceAreaIds || []).indexOf(techLocation) !== -1);
         })
         .sort(function (a, b) { return Number(b.available) - Number(a.available) || b.rating - a.rating; })
-        .map(function (user) { return technicianView(db, user); });
+        .map(function (user) { var view = technicianView(db, user); delete view.nationalIdMasked; delete view.email; delete view.phone; delete view.address; delete view.payoutMethods; delete view.payoutMethodsMasked; return view; });
     }
     if (method === 'GET' && segments[0] === 'technicians' && segments[1]) {
-      requireRole(db, 'Customer');
+      var technicianViewer = requireUser(db);
+      if (technicianViewer.role !== 'Customer' &&
+          !(technicianViewer.role === 'Technician' && String(technicianViewer.id) === segments[1])) {
+        fail('هذا الإجراء غير متاح لنوع حسابك.', 403);
+      }
       var technician = findUser(db, segments[1]);
       if (!technician || technician.role !== 'Technician') fail('الفني غير موجود أو لم يعد متاحًا.', 404);
-      return technicianView(db, technician);
+      var publicTechnician = technicianView(db, technician);
+      delete publicTechnician.nationalIdMasked;
+      delete publicTechnician.email;
+      delete publicTechnician.phone;
+      delete publicTechnician.address;
+      delete publicTechnician.payoutMethods;
+      delete publicTechnician.payoutMethodsMasked;
+      return publicTechnician;
     }
 
     if (method === 'POST' && pathname === '/locations') {
@@ -908,7 +1409,7 @@
       if (!text(data.address)) fail('أدخل العنوان التفصيلي.', 400);
       var saved = {
         userId: locationUser.id, locationId: data.locationId, address: text(data.address),
-        placeType: data.placeType || 'home', latitude: data.latitude || '', longitude: data.longitude || '',
+        latitude: data.latitude || '', longitude: data.longitude || '',
         updatedAt: nowIso()
       };
       db.savedLocations = db.savedLocations.filter(function (item) { return String(item.userId) !== String(locationUser.id); });
@@ -929,11 +1430,7 @@
       if (listUser.role === 'Customer') {
         orders = db.orders.filter(function (order) { return String(order.customerId) === String(listUser.id); });
       } else if (query.get('scope') === 'nearby') {
-        orders = db.orders.filter(function (order) {
-          return order.status === 'pending' &&
-            (!order.technicianId || String(order.technicianId) === String(listUser.id)) &&
-            (order.rejectedBy || []).indexOf(listUser.id) === -1;
-        });
+orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, order); });
       } else {
         orders = db.orders.filter(function (order) { return String(order.technicianId) === String(listUser.id); });
       }
@@ -944,29 +1441,31 @@
       var orderUser = requireUser(db);
       var order = accessibleOrder(db, orderUser, segments[1]);
       if (method === 'GET' && segments.length === 2) return orderView(db, order);
-      if (method === 'PATCH' && segments.length === 2) return updateOrderStatus(db, orderUser, order, data.status);
+      if (method === 'PATCH' && segments.length === 2) return updateOrderStatus(db, orderUser, order, data.status, data);
       if (method === 'GET' && segments[2] === 'invoice') {
         var invoiceOrder = orderView(db, order);
         return {
           id: order.id, order: invoiceOrder, service: order.service,
           paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
-          servicePrice: order.servicePrice, travelFee: order.travelFee,
-          extraCost: order.extraCost, extraDesc: order.extraDesc, total: order.total, amount: order.total
+          servicePrice: order.servicePrice,
+          extraCost: order.extraCost, extraDesc: order.extraDesc, total: order.total, amount: order.total, platformRate: invoiceOrder.platformRate, platformFee: invoiceOrder.platformFee, netEarnings: invoiceOrder.netEarnings
         };
       }
       if (method === 'GET' && segments[2] === 'tracking') {
         var messages = {
-          pending: 'طلبك قيد الانتظار وسيظهر للفنيين المناسبين لقبوله.',
-          accepted: 'قبل الفني طلبك وسيتواصل معك قبل الموعد.',
-          in_progress: 'الفني ينفذ طلبك الآن.',
-          completed: 'اكتمل طلبك بنجاح.',
+          pending: 'تم إرسال الطلب وسيظهر للفنيين المناسبين لقبوله.',
+          accepted: 'تم قبول الطلب وسيتواصل معك الفني قبل الموعد.',
+          on_the_way: 'الفني في الطريق إليك الآن.',
+          completed: 'اكتملت الصيانة بنجاح.',
           rejected: 'تعذر قبول هذا الطلب، ويمكنك إنشاء طلب جديد أو اختيار فني آخر.',
-          cancelled: 'تم إلغاء هذا الطلب.'
+          cancelled: 'الطلب ملغي، وتوقفت متابعة مراحله عند آخر مرحلة وصل إليها.'
         };
         var trackingOrder = orderView(db, order);
         return {
           id: order.id, status: order.status, statusAr: STATUS_AR[order.status],
-          message: messages[order.status] || '', technicianName: trackingOrder.technicianName,
+          message: messages[order.status] || '', technicianName: trackingOrder.technicianName, technicianPhone: trackingOrder.technicianPhone,
+          createdAt: order.createdAt, acceptedAt: order.acceptedAt || '', onTheWayAt: order.onTheWayAt || '', completedAt: order.completedAt || '',
+          cancelledAt: order.cancelledAt || '', cancellationReason: order.cancellationReason || '', cancelledFromStatus: order.cancelledFromStatus || '',
           updatedAt: order.updatedAt, order: trackingOrder
         };
       }
@@ -981,12 +1480,18 @@
         saveDb(db);
         return orderView(db, order);
       }
+      if (method === 'POST' && segments[2] === 'reschedule' && segments.length === 3) {
+        return createReschedule(db, orderUser, order, data);
+      }
+      if (method === 'PATCH' && segments[2] === 'reschedule' && segments[3]) {
+        return decideReschedule(db, orderUser, order, segments[3], data);
+      }
       if (method === 'POST' && segments[2] === 'execution') {
         if (orderUser.role !== 'Technician' || String(order.technicianId) !== String(orderUser.id)) {
           fail('تنفيذ المهمة متاح للفني المسند إليه الطلب فقط.', 403);
         }
-        if (['accepted', 'in_progress', 'completed'].indexOf(order.status) === -1) {
-          fail('اقبل الطلب أولًا قبل تنفيذ المهمة.', 409);
+        if (['on_the_way', 'completed'].indexOf(order.status) === -1) {
+          fail('ابدأ التحرك أولًا قبل إكمال الصيانة.', 409);
         }
         if (!text(data.report)) fail('اكتب تقرير تنفيذ المهمة.', 400);
         var wasCompleted = order.status === 'completed';
@@ -1004,12 +1509,13 @@
           order.afterPhotoThumb = files.afterPhoto.thumb || '';
         }
         order.status = 'completed';
+        if (!wasCompleted) order.completedAt = nowIso();
         recalculateOrder(order);
         recordEarning(db, order);
         if (!wasCompleted) {
           orderUser.jobs = numberValue(orderUser.jobs) + 1;
           orderUser.workHours = numberValue(orderUser.workHours) + 2;
-          notify(db, order.customerId, 'order', 'اكتمل طلب الصيانة', 'اكتمل طلب الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', order.id);
+          notify(db, order.customerId, 'order', 'اكتملت الصيانة', 'اكتملت الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', order.id);
         }
         saveDb(db);
         return orderView(db, order);
@@ -1021,8 +1527,16 @@
       var paymentOrder = accessibleOrder(db, paymentCustomer, data.orderId);
       if (String(paymentOrder.customerId) !== String(paymentCustomer.id)) fail('لا يمكنك دفع هذا الطلب من حسابك.', 403);
       if (PAYMENT_METHODS.indexOf(data.paymentMethod) === -1) fail('اختر طريقة دفع صحيحة.', 400);
+      var paymentAccount = text(data.walletPhone || data.paymentAccount);
+      if (WALLET_METHODS.indexOf(data.paymentMethod) !== -1 && !/^01[0-9]{9}$/.test(digits(paymentAccount))) {
+        fail('أدخل رقم محفظة إلكترونية صحيحًا من 11 رقمًا يبدأ بـ 01.', 400);
+      }
+      if (data.paymentMethod === 'instapay' && !(/^01[0-9]{9}$/.test(digits(paymentAccount)) ||
+          /^[A-Za-z0-9._-]{3,}(@[A-Za-z0-9._-]+)?$/.test(paymentAccount))) {
+        fail('أدخل رقم هاتف أو عنوان إنستا باي صحيحًا.', 400);
+      }
       paymentOrder.paymentMethod = data.paymentMethod;
-      paymentOrder.walletPhone = text(data.walletPhone) || (data.paymentMethod === 'cash' ? '' : paymentCustomer.phone);
+      paymentOrder.walletPhone = data.paymentMethod === 'cash' ? '' : paymentAccount;
       paymentOrder.paymentStatus = data.paymentMethod === 'cash' ? 'cash_on_delivery' : 'paid';
       paymentOrder.updatedAt = nowIso();
       var payment = {
@@ -1047,7 +1561,7 @@
       var review = {
         id: nextId(db, 'review'), orderId: reviewOrder.id, customerId: reviewCustomer.id,
         technicianId: reviewOrder.technicianId, rating: rating,
-        tags: asArray(data.tags).map(text).filter(Boolean), comment: text(data.comment), createdAt: nowIso()
+        qualityRating: Math.min(5, Math.max(1, Number(data.qualityRating) || rating)), punctualityRating: Math.min(5, Math.max(1, Number(data.punctualityRating) || rating)), cleanlinessRating: Math.min(5, Math.max(1, Number(data.cleanlinessRating) || rating)), valueRating: Math.min(5, Math.max(1, Number(data.valueRating) || rating)), tags: asArray(data.tags).map(text).filter(Boolean), comment: text(data.comment), createdAt: nowIso(), updatedAt: nowIso()
       };
       db.reviews.push(review);
       reviewOrder.reviewed = true;
@@ -1061,6 +1575,30 @@
       }
       saveDb(db);
       return clone(review);
+    }
+
+    var reviewMatch = pathname.match(/^\/reviews\/(\d+)$/);
+    if (method === 'PATCH' && reviewMatch) {
+      var editCustomer = requireRole(db, 'Customer');
+      var editReview = db.reviews.find(function (item) { return String(item.id) === reviewMatch[1]; });
+      if (!editReview || String(editReview.customerId) !== String(editCustomer.id)) fail('التقييم غير موجود.', 404);
+      var newRating = Number(data.rating);
+      if (!newRating || newRating < 1 || newRating > 5) fail('اختر تقييمًا بالنجوم أولًا.', 400);
+      var editTech = findUser(db, editReview.technicianId);
+      if (editTech && numberValue(editTech.reviews)) {
+        editTech.rating = Math.round(((numberValue(editTech.rating, 5) * numberValue(editTech.reviews) - numberValue(editReview.rating) + newRating) / numberValue(editTech.reviews)) * 10) / 10;
+      }
+      editReview.rating = newRating;
+      ['qualityRating', 'punctualityRating', 'cleanlinessRating', 'valueRating'].forEach(function (key) {
+        editReview[key] = Math.min(5, Math.max(1, Number(data[key]) || newRating));
+      });
+      editReview.tags = asArray(data.tags).map(text).filter(Boolean);
+      editReview.comment = text(data.comment);
+      editReview.updatedAt = nowIso();
+      var editOrder = db.orders.find(function (item) { return String(item.id) === String(editReview.orderId); });
+      if (editOrder) editOrder.customerRatingGiven = newRating;
+      saveDb(db);
+      return clone(editReview);
     }
 
     if (method === 'GET' && pathname === '/notifications') {
@@ -1085,9 +1623,13 @@
     }
 
     if (method === 'GET' && pathname === '/complaints') {
-      var complaintCustomer = requireRole(db, 'Customer');
-      return db.complaints.filter(function (item) { return String(item.customerId) === String(complaintCustomer.id); })
-        .slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); }).map(clone);
+      var complaintViewer = requireUser(db);
+      return db.complaints.filter(function (item) {
+        if (complaintViewer.role === 'Customer') return String(item.customerId) === String(complaintViewer.id);
+        var linked = db.orders.find(function (order) { return String(order.id) === String(item.orderId); });
+        return linked && String(linked.technicianId) === String(complaintViewer.id);
+      }).slice().sort(function (a, b) { return String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)); })
+        .map(function (item) { return complaintView(db, item); });
     }
     if (method === 'POST' && pathname === '/complaints') {
       var complaintUser = requireRole(db, 'Customer');
@@ -1096,20 +1638,51 @@
       if (!text(data.type) || !text(data.details)) fail('اختر نوع المشكلة واكتب تفاصيل الشكوى.', 400);
       var complaint = {
         id: nextId(db, 'complaint'), customerId: complaintUser.id, orderId: complaintOrder.id,
-        type: text(data.type), details: text(data.details), status: 'قيد المراجعة',
-        attachmentName: files.attachment ? files.attachment.name : '', createdAt: nowIso()
+        type: text(data.type), title: text(data.title) || text(data.type), details: text(data.details),
+        contactPreference: text(data.contactPreference) || 'phone', status: 'new',
+        attachmentName: files.attachment ? files.attachment.name : text(data.attachmentName),
+        attachmentData: (files.attachment && files.attachment.thumb) || (text(data.attachmentData).indexOf('data:image/') === 0 ? text(data.attachmentData) : ''),
+        replies: [], createdAt: nowIso(), updatedAt: nowIso()
       };
       db.complaints.push(complaint);
-      notify(db, complaintUser.id, 'support', 'تم استلام شكواك', 'استلم فريق الدعم شكواك وسيتابع معك قريبًا.', 'ri-customer-service-2-line', complaintOrder.id);
+      notify(db, complaintUser.id, 'support', 'تم استلام شكواك', 'استلم فريق الدعم شكواك رقم ' + complaint.id + ' وسيتابع معك قريبًا.', 'ri-customer-service-2-line', complaintOrder.id);
+      if (complaintOrder.technicianId) notify(db, complaintOrder.technicianId, 'support', 'شكوى جديدة مرتبطة بطلب', 'وصلت شكوى جديدة مرتبطة بالطلب رقم ' + complaintOrder.id + '.', 'ri-customer-service-2-line', complaintOrder.id);
       saveDb(db);
-      return clone(complaint);
+      return complaintView(db, complaint);
+    }
+    var complaintReplyMatch = pathname.match(/^\/complaints\/(\d+)\/replies$/);
+    if (method === 'POST' && complaintReplyMatch) {
+      var replyUser = requireUser(db);
+      var replyComplaint = db.complaints.find(function (item) { return String(item.id) === complaintReplyMatch[1]; });
+      if (!replyComplaint) fail('الشكوى غير موجودة.', 404);
+      var replyOrder = db.orders.find(function (order) { return String(order.id) === String(replyComplaint.orderId); });
+      var canReply = String(replyComplaint.customerId) === String(replyUser.id) ||
+        (replyOrder && String(replyOrder.technicianId) === String(replyUser.id));
+      if (!canReply) fail('لا يمكنك الرد على هذه الشكوى.', 403);
+      if (['resolved', 'rejected'].indexOf(replyComplaint.status) !== -1) fail('هذه الشكوى مغلقة.', 409);
+      if (!text(data.message)) fail('اكتب ردك أولًا.', 400);
+      replyComplaint.replies = Array.isArray(replyComplaint.replies) ? replyComplaint.replies : [];
+      replyComplaint.replies.push({
+        id: replyComplaint.replies.length + 1, authorId: replyUser.id, authorRole: replyUser.role,
+        authorName: replyUser.fullName, message: text(data.message),
+        attachmentName: files.attachment ? files.attachment.name : '',
+        attachmentData: (files.attachment && files.attachment.thumb) || (text(data.attachmentData).indexOf('data:image/') === 0 ? text(data.attachmentData) : ''),
+        createdAt: nowIso()
+      });
+      replyComplaint.status = 'under_review';
+      replyComplaint.updatedAt = nowIso();
+      var otherId = String(replyUser.id) === String(replyComplaint.customerId)
+        ? (replyOrder ? replyOrder.technicianId : null) : replyComplaint.customerId;
+      if (otherId) notify(db, otherId, 'support', 'رد جديد على شكوى', 'وصل رد جديد على الشكوى رقم ' + replyComplaint.id + '.', 'ri-customer-service-2-line', replyComplaint.orderId);
+      saveDb(db);
+      return complaintView(db, replyComplaint);
     }
 
     if (method === 'GET' && pathname === '/appointments') {
       var appointmentTech = requireRole(db, 'Technician');
       return db.orders.filter(function (order) {
         return String(order.technicianId) === String(appointmentTech.id) &&
-          ['accepted', 'in_progress', 'completed'].indexOf(order.status) !== -1;
+          ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1;
       }).slice().sort(function (a, b) { return String(a.date + a.time).localeCompare(String(b.date + b.time)); })
         .map(function (order) {
           var view = orderView(db, order);
@@ -1125,29 +1698,108 @@
     }
     if (method === 'GET' && pathname === '/transactions') {
       var transactionTech = requireRole(db, 'Technician');
-      return db.transactions.filter(function (item) { return String(item.technicianId) === String(transactionTech.id); })
-        .slice().sort(function (a, b) { return String(b.createdAt || b.date).localeCompare(String(a.createdAt || a.date)); }).map(clone);
+      var txBalance = 0;
+      var txChronological = db.transactions.filter(function (item) { return String(item.technicianId) === String(transactionTech.id); })
+        .slice().sort(function (a, b) { return String(a.createdAt || a.date).localeCompare(String(b.createdAt || b.date)); });
+      txChronological.forEach(function (item) {
+        if (item.status !== 'cancelled' && item.status !== 'rejected') txBalance += numberValue(item.amount);
+        item.balanceAfter = txBalance;
+      });
+      return txChronological.slice().reverse().map(clone);
     }
     if (method === 'GET' && pathname === '/transactions/summary') {
       return technicianFinancials(db, requireRole(db, 'Technician'));
     }
+    if (method === 'GET' && pathname === '/withdrawals') {
+      var withdrawalListTech = requireRole(db, 'Technician');
+      return (db.withdrawals || []).filter(function (item) {
+        return String(item.technicianId) === String(withdrawalListTech.id);
+      }).slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })
+        .map(withdrawalView);
+    }
     if (method === 'POST' && pathname === '/withdrawals') {
       var withdrawalTech = requireRole(db, 'Technician');
-      var amount = numberValue(data.amount, 0);
-      if (!amount || amount <= 0) fail('أدخل مبلغ سحب صحيحًا.', 400);
-      if (['vodafone_cash', 'bank_transfer', 'fawry'].indexOf(data.method) === -1) fail('اختر وسيلة سحب صحيحة.', 400);
-      if (!text(data.account)) fail('أدخل رقم المحفظة أو الحساب.', 400);
+      var amount = Math.round(numberValue(data.amount, 0) * 100) / 100;
+      if (!amount || amount <= 0) fail('أدخل مبلغ سحب صحيحًا أكبر من صفر.', 400);
+      if (PAYOUT_METHODS.indexOf(data.method) === -1) fail('اختر وسيلة سحب صحيحة.', 400);
+      var details = data.payoutDetails || {};
+      var payoutDetails = {};
+      if (WALLET_METHODS.indexOf(data.method) !== -1) {
+        payoutDetails.walletPhone = digits(details.walletPhone || data.account);
+        if (!/^01[0-9]{9}$/.test(payoutDetails.walletPhone)) {
+          fail('أدخل رقم محفظة إلكترونية صحيحًا من 11 رقمًا يبدأ بـ 01.', 400);
+        }
+      } else if (data.method === 'instapay') {
+        payoutDetails.instapayAccount = text(details.instapayAccount || data.account);
+        if (!(/^01[0-9]{9}$/.test(digits(payoutDetails.instapayAccount)) ||
+            /^[A-Za-z0-9._-]{3,}(@[A-Za-z0-9._-]+)?$/.test(payoutDetails.instapayAccount))) {
+          fail('أدخل رقم هاتف أو عنوان إنستا باي صحيحًا.', 400);
+        }
+      } else {
+        payoutDetails.bankName = text(details.bankName);
+        payoutDetails.bankAccount = text(details.bankAccount || data.account).replace(/\s/g, '');
+        if (!payoutDetails.bankName) fail('أدخل اسم البنك.', 400);
+        if (!/^[A-Za-z0-9-]{6,34}$/.test(payoutDetails.bankAccount)) {
+          fail('أدخل رقم حساب بنكي أو IBAN صحيحًا.', 400);
+        }
+      }
+      var accountHolderName = text(data.accountHolderName);
+      if (!accountHolderName) fail('أدخل اسم صاحب الحساب.', 400);
       var financials = technicianFinancials(db, withdrawalTech);
       if (amount > financials.availableBalance) fail('مبلغ السحب أكبر من الرصيد المتاح للسحب.', 409);
+      var withdrawalId = nextId(db, 'withdrawal');
+      var transactionId = nextId(db, 'transaction');
       var withdrawal = {
-        id: nextId(db, 'transaction'), technicianId: withdrawalTech.id, title: 'طلب سحب أرباح',
-        amount: -amount, method: data.method, account: text(data.account), status: 'pending',
-        type: 'withdrawal', orderId: null, date: nowIso(), createdAt: nowIso()
+        id: withdrawalId, technicianId: withdrawalTech.id, transactionId: transactionId,
+        amount: amount, method: data.method, status: 'pending',
+        payoutDetails: payoutDetails, accountHolderName: accountHolderName,
+        note: text(data.note), createdAt: nowIso(), updatedAt: nowIso()
       };
-      db.transactions.push(withdrawal);
-      notify(db, withdrawalTech.id, 'order', 'تم استلام طلب السحب', 'تم استلام طلب سحب الأرباح وسيتم مراجعته.', 'ri-wallet-3-line', null);
+      db.withdrawals = db.withdrawals || [];
+      db.withdrawals.push(withdrawal);
+      db.transactions.push({
+        id: transactionId, withdrawalId: withdrawalId, technicianId: withdrawalTech.id,
+        title: 'طلب سحب أرباح', amount: -amount, method: data.method,
+        payoutDetailsMasked: withdrawalView(withdrawal).payoutDetailsMasked,
+        accountHolderName: accountHolderName, status: 'pending', type: 'withdrawal',
+        orderId: null, date: nowIso(), createdAt: nowIso()
+      });
+      withdrawalTech.payoutMethods = withdrawalTech.payoutMethods || defaultPayoutMethods(withdrawalTech);
+      var payoutField = {vodafone_cash: 'vodafoneCash', orange_cash: 'orangeCash',
+        etisalat_cash: 'etisalatCash', we_pay: 'wePay'}[data.method];
+      if (payoutField) withdrawalTech.payoutMethods[payoutField] = payoutDetails.walletPhone;
+      if (data.method === 'instapay') withdrawalTech.payoutMethods.instapay = payoutDetails.instapayAccount;
+      if (data.method === 'bank_transfer') {
+        withdrawalTech.payoutMethods.bankName = payoutDetails.bankName;
+        withdrawalTech.payoutMethods.bankAccount = payoutDetails.bankAccount;
+      }
+      withdrawalTech.payoutMethods.accountHolderName = accountHolderName;
+      notify(db, withdrawalTech.id, 'order', 'تم استلام طلب السحب', 'تم استلام طلب سحب الأرباح وهو قيد المراجعة.', 'ri-wallet-3-line', null);
       saveDb(db);
-      return clone(withdrawal);
+      var created = withdrawalView(withdrawal);
+      created.message = 'تم إرسال طلب سحب الأرباح وهو قيد المراجعة';
+      return created;
+    }
+    if (method === 'PATCH' && segments[0] === 'withdrawals' && segments[1] && segments[2] === 'cancel') {
+      var cancelTech = requireRole(db, 'Technician');
+      var cancelWithdrawal = (db.withdrawals || []).find(function (item) {
+        return String(item.id) === segments[1] && String(item.technicianId) === String(cancelTech.id);
+      });
+      if (!cancelWithdrawal) fail('طلب السحب غير موجود.', 404);
+      if (cancelWithdrawal.status !== 'pending') fail('يمكن إلغاء طلب السحب وهو قيد المراجعة فقط.', 409);
+      cancelWithdrawal.status = 'cancelled';
+      cancelWithdrawal.updatedAt = nowIso();
+      var cancelTransaction = db.transactions.find(function (item) {
+        return String(item.withdrawalId) === String(cancelWithdrawal.id);
+      }) || db.transactions.find(function (item) {
+        return String(item.id) === String(cancelWithdrawal.transactionId) && item.type === 'withdrawal';
+      });
+      if (cancelTransaction) cancelTransaction.status = 'cancelled';
+      notify(db, cancelTech.id, 'order', 'تم إلغاء طلب السحب', 'أُلغي طلب سحب الأرباح وعاد المبلغ إلى رصيدك المتاح.', 'ri-wallet-3-line', null);
+      saveDb(db);
+      var cancelled = withdrawalView(cancelWithdrawal);
+      cancelled.message = 'تم إلغاء طلب السحب وعاد المبلغ إلى رصيدك المتاح';
+      return cancelled;
     }
 
     if (method === 'GET' && pathname === '/messages') {

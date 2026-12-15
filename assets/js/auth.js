@@ -19,7 +19,7 @@
     'technicians.html', 'technician-profile.html', 'booking.html',
     'location.html', 'payment.html', 'tracking.html',
     'rating.html', 'client-orders.html', 'client-order-details.html',
-    'support.html'
+    'profile.html'
   ];
   var TECHNICIAN_PAGES = [
     'technician-home.html', 'nearby-orders.html',
@@ -28,7 +28,7 @@
     'transactions.html', 'technician-stats.html', 'technician-settings.html'
   ];
   var SHARED_PAGES = [
-    'chat.html', 'notifications.html', 'profile.html', 'settings.html', 'invoice.html'
+    'chat.html', 'notifications.html', 'settings.html', 'invoice.html', 'support.html'
   ];
   var AUTH_ENTRY_PAGES = [
     'account-type.html', 'register-client.html', 'register-technician.html',
@@ -116,6 +116,21 @@
     store.setItem(USER_KEY, JSON.stringify(user));
     return true;
   }
+  function profilePage(value) {
+    var normalized = normalizeRole(value || role());
+    if (normalized === 'customer') return 'profile.html';
+    if (normalized === 'technician') return 'technician-settings.html';
+    return 'login.html';
+  }
+  function updateSessionUser(user) {
+    var current = currentUser();
+    if (!current || !user || normalizeRole(user.role || current.role) !== normalizeRole(current.role)) return current;
+    var merged = Object.assign({}, current, user);
+    merged.name = merged.fullName || merged.name;
+    var store = storage();
+    if (store) store.setItem(USER_KEY, JSON.stringify(merged));
+    return merged;
+  }
   function loginUrl(next) {
     return 'login.html' + (next ? '?next=' + encodeURIComponent(next) : '');
   }
@@ -144,8 +159,13 @@
       return false;
     }
     if (!canAccess(page, currentRole)) {
-      window.location.replace(roleHome(currentRole));
-      return false;
+      var previewId = new URLSearchParams(window.location.search).get('id');
+      var ownPublicPreview = page === 'technician-profile.html' && currentRole === 'technician' &&
+        previewId && String(previewId) === String(user.id);
+      if (!ownPublicPreview) {
+        window.location.replace(roleHome(currentRole));
+        return false;
+      }
     }
     return true;
   }
@@ -165,6 +185,8 @@
     canAccess: canAccess,
     safeNext: safeNext,
     saveSession: saveSession,
+    profilePage: profilePage,
+    updateSessionUser: updateSessionUser,
     clearSession: clearSession,
     loginUrl: loginUrl,
     guard: guard

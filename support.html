@@ -19,21 +19,28 @@
 <body data-page="support.html" class="bg-slate-50 text-slate-900 antialiased">
 <div id="site-header"></div>
 <main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-customer-service-2-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الشكاوى والدعم الفني</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">قدّم شكوى مرتبطة بطلبك أو تواصل مع خدمة العملاء.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
-<div class="grid lg:grid-cols-3 gap-6">
+<div class="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="الشكاوى">
+<button type="button" class="tab-btn active" data-support-tab="new">شكوى جديدة</button>
+<button type="button" class="tab-btn" data-support-tab="previous">شكاوى سابقة</button></div>
+<div class="grid lg:grid-cols-3 gap-6" data-support-panel="new">
 <form id="support-form" class="card p-5 sm:p-6 lg:col-span-2" data-api-form data-reset data-endpoint="/complaints" data-method="POST" data-success="تم إرسال الشكوى بنجاح، وسنتابع معك.">
 <div class="space-y-6">
+<div><label class="label" for="complaintTitle">عنوان الشكوى</label><input class="input" id="complaintTitle" name="title" required placeholder="اكتب عنوانًا مختصرًا للشكوى"></div>
 <div><label class="label" for="type">اختر نوع المشكلة</label><select class="input" id="type" name="type" required><option value="">اختر...</option><option value="مشكلة في جودة الخدمة">مشكلة في جودة الخدمة</option><option value="السعر / سلوك الفني">السعر / سلوك الفني</option><option value="تأخير عن الموعد">تأخير عن الموعد</option><option value="إلغاء أو إعادة جدولة">إلغاء أو إعادة جدولة</option><option value="أخرى">أخرى</option></select></div>
 <div><label class="label" for="orderId">اختر الطلب المرتبط بالشكوى</label><select class="input" id="orderId" name="orderId" required><option value="">اختر طلبًا من طلباتك...</option></select><p class="hint mt-2">اختر الطلب المرتبط بالمشكلة من طلباتك.</p></div>
 <div><label class="label" for="details">تفاصيل الشكوى</label><textarea class="input" id="details" name="details" rows="4" placeholder="اشرح المشكلة بالتفصيل..." required aria-label="اشرح المشكلة بالتفصيل..."></textarea></div>
-<div><label class="label" for="attachment">إرفاق صورة أو مستندات (اختياري)</label><input class="input" id="attachment" name="attachment" type="file"></div>
+<div><label class="label" for="contactPreference">وسيلة التواصل المفضلة</label><select class="input" id="contactPreference" name="contactPreference"><option value="phone">الهاتف</option><option value="chat">المحادثة داخل المنصة</option><option value="email">البريد الإلكتروني</option></select></div>
+<div><label class="label" for="attachment">إرفاق صورة أو مستندات (اختياري)</label><input class="input" id="attachment" name="attachment" type="file" accept="image/*"><img id="attachment-preview" class="hidden mt-3 max-h-48 rounded-2xl border border-slate-200 object-cover" alt="معاينة مرفق الشكوى"></div>
 </div>
 <button class="btn btn-primary mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">إرسال الشكوى</button>
 </form>
 <aside class="space-y-6">
 <div class="card p-5 sm:p-6"><h2 class="font-bold text-slate-900">تواصل مباشرة</h2><p class="muted mt-2">استخدم نموذج الشكوى أو صفحة التواصل، وسيصلك رد الدعم من النظام.</p>
 <div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="contact.html">صفحة التواصل</a><a class="btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="faq.html">الأسئلة الشائعة</a></div></div>
-<section><h2 class="font-bold text-xl text-slate-900 mb-4">شكاوى سابقة</h2><div class="space-y-6" data-render="complaints"></div></section>
-</aside></div></section></main>
+<section><h2 class="font-bold text-xl text-slate-900 mb-4">شكاوى سابقة</h2><p class="muted">تابع حالة شكاواك وردود الدعم من تبويب الشكاوى السابقة.</p></section>
+</aside></div>
+<section class="hidden" data-support-panel="previous"><div data-support-center></div></section>
+</section></main>
 <div id="site-footer"></div>
 <div id="bottom-nav"></div>
 <script src="assets/js/config.js"></script>

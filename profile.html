@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>حسابي | كليك فني Click Fanni</title>
+<title>الملف الشخصي للعميل | كليك فني Click Fanni</title>
 <meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
 <link rel="icon" data-logo-favicon href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,30 +18,48 @@
 </head>
 <body data-page="profile.html" class="bg-slate-50 text-slate-900 antialiased">
 <div id="site-header"></div>
-<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-user-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">حسابي</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">بياناتك وطلباتك وإعداداتك في مكان واحد.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
-<div class="grid lg:grid-cols-3 gap-6">
-<div class="space-y-6"><div id="profile-summary"></div>
-<nav class="card p-5" aria-label="روابط الحساب">
-<a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="client-orders.html">طلباتي</a>
-<a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="notifications.html">الإشعارات</a>
+<main id="main-content">
+<section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-user-line text-slate-500" aria-hidden="true"></i> كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الملف الشخصي للعميل</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">بياناتك وطلباتك ومدفوعاتك وإشعاراتك وإعداداتك في مكان واحد.</p></div><a class="btn bg-white text-brand-700 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="#edit-profile"><i class="ri-edit-line text-slate-500" aria-hidden="true"></i> تعديل الملف الشخصي</a></div></div></section>
+<section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4">
+<div class="space-y-10">
 
-<a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="settings.html">الإعدادات</a>
-<a class="block rounded-2xl px-4 py-3 font-bold hover:bg-brand-50 transition-all duration-200 ease-out" href="support.html">الدعم والشكاوى</a>
-</nav></div>
-<form id="profile-form" class="card p-5 sm:p-6 lg:col-span-2" data-api-form data-endpoint="/users/me" data-method="PATCH" data-success="تم تحديث الملف الشخصي">
+<section aria-labelledby="profile-identity-title"><h2 id="profile-identity-title" class="sr-only">بطاقة الهوية</h2><div id="profile-identity"></div></section>
+<section aria-labelledby="profile-stats-title"><div class="mb-6"><h2 id="profile-stats-title" class="section-title">إحصائيات سريعة</h2><p class="muted mt-1">ملخص طلباتك ومدفوعاتك وإشعاراتك وشكاواك.</p></div><div id="profile-stats"></div></section>
+<section aria-labelledby="quick-access-title"><div class="mb-6"><h2 id="quick-access-title" class="section-title">وصول سريع</h2><p class="muted mt-1">كل صفحات العميل المهمة في مكان واحد.</p></div><nav class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4 sm:gap-6" aria-label="وصول سريع"><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="booking.html"><span class="icon-box mx-auto"><i class="ri-add-circle-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">طلب صيانة جديد</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="services.html"><span class="icon-box mx-auto"><i class="ri-tools-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الخدمات</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technicians.html"><span class="icon-box mx-auto"><i class="ri-user-settings-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الفنيون</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="client-orders.html"><span class="icon-box mx-auto"><i class="ri-file-list-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">طلباتي</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="notifications.html"><span class="icon-box mx-auto"><i class="ri-notification-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإشعارات</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="chat.html"><span class="icon-box mx-auto"><i class="ri-chat-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">المحادثة</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="support.html"><span class="icon-box mx-auto"><i class="ri-customer-service-2-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الدعم والشكاوى</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="settings.html"><span class="icon-box mx-auto"><i class="ri-settings-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الإعدادات</b></a><a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="download-app.html"><span class="icon-box mx-auto"><i class="ri-download-cloud-2-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">تحميل البرنامج</b></a></nav></section>
+<section aria-labelledby="profile-activity-title"><div class="mb-6"><h2 id="profile-activity-title" class="section-title">النشاط الحديث</h2><p class="muted mt-1">أحدث طلباتك وإشعاراتك وشكاواك.</p></div><div id="profile-activity"></div></section>
+<section id="edit-profile" class="scroll-mt-28" aria-labelledby="edit-profile-title">
+<form id="profile-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/users/me" data-method="PATCH" data-success="تم تحديث الملف الشخصي">
 <div id="profile-state" class="mb-6"></div>
-<h2 class="font-bold text-xl text-slate-900 mb-6">البيانات الشخصية</h2>
+<div class="mb-6"><h2 id="edit-profile-title" class="section-title">تعديل بيانات العميل</h2><p class="muted mt-1">حدّث صورتك وبيانات التواصل ومنطقة الخدمة والعنوان الافتراضي.</p></div>
 <div class="grid md:grid-cols-2 gap-6">
+<div class="md:col-span-2"><label class="label" for="avatar">الصورة الشخصية</label><div class="flex flex-wrap items-center gap-4"><div class="relative w-20 h-20 shrink-0"><div id="avatar-initials" class="w-20 h-20 aspect-square rounded-full bg-brand-50 text-brand-700 grid place-items-center font-extrabold text-2xl" aria-hidden="true">ك</div><img id="avatar-preview" class="hidden absolute inset-0 w-20 h-20 aspect-square rounded-full object-cover border border-slate-200" alt="معاينة الصورة الشخصية"></div><div class="flex-1 min-w-56"><input class="input" id="avatar" name="avatar" type="file" accept="image/*" data-image-preview="#avatar-preview"><p class="hint mt-2">اختر صورة واضحة، وستظهر معاينتها فورًا قبل الحفظ.</p></div></div></div>
 <div><label class="label" for="fullName">الاسم بالكامل</label><input class="input" id="fullName" name="fullName" type="text" placeholder="أدخل اسمك بالكامل" required autocomplete="name" aria-label="أدخل اسمك بالكامل"></div>
 <div><label class="label" for="phone">رقم الهاتف</label><input class="input" id="phone" name="phone" type="tel" placeholder="أدخل رقم الهاتف" required autocomplete="tel" aria-label="أدخل رقم الهاتف"></div>
 <div><label class="label" for="email">البريد الإلكتروني</label><input class="input" id="email" name="email" type="email" placeholder="أدخل بريدك الإلكتروني" required autocomplete="email" aria-label="أدخل بريدك الإلكتروني"></div>
-
 <div><div class="mb-3"><label class="label" for="locationId-search">ابحث عن منطقتك</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input location-select" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
-<div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
-<div><label class="label" for="avatar">صورة شخصية</label><input class="input" id="avatar" name="avatar" type="file" accept="image/*"></div>
+<div class="md:col-span-2"><label class="label" for="address">العنوان التفصيلي الافتراضي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
 </div>
 <button class="btn btn-primary mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">حفظ التغييرات</button>
-</form></div></section></main>
+</form></section>
+<section aria-labelledby="account-security-title"><div class="mb-6"><h2 id="account-security-title" class="section-title">إعدادات الحساب والأمان</h2><p class="muted mt-1">إعدادات الإشعارات واللغة والمنطقة الافتراضية وكلمة المرور وتسجيل الخروج.</p></div>
+<div class="grid lg:grid-cols-2 gap-6">
+<article class="card p-5 sm:p-6"><span class="icon-box"><i class="ri-settings-3-line text-brand-600" aria-hidden="true"></i></span><h3 class="font-bold text-xl text-slate-900 mt-4">إعدادات الحساب</h3><p class="muted mt-2">تحكم في إشعارات الطلبات والرسائل واللغة والمنطقة الافتراضية.</p><a class="btn btn-outline mt-5 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="settings.html">فتح الإعدادات</a></article>
+<form id="change-password-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/users/me/change-password" data-method="POST" data-success="تم تغيير كلمة المرور بنجاح" data-reset>
+<h3 class="font-bold text-xl text-slate-900 mb-5">تغيير كلمة المرور</h3>
+<div class="grid gap-4">
+<div><label class="label" for="currentPassword">كلمة المرور الحالية</label><input class="input" id="currentPassword" name="currentPassword" type="password" placeholder="أدخل كلمة المرور الحالية" required autocomplete="current-password" aria-label="أدخل كلمة المرور الحالية"></div>
+<div><label class="label" for="newPassword">كلمة المرور الجديدة</label><input class="input" id="newPassword" name="newPassword" type="password" placeholder="أدخل كلمة مرور جديدة" required autocomplete="new-password" aria-label="أدخل كلمة مرور جديدة"></div>
+<div><label class="label" for="confirmPassword">تأكيد كلمة المرور الجديدة</label><input class="input" id="confirmPassword" name="confirmPassword" type="password" placeholder="أعد كتابة كلمة المرور الجديدة" required autocomplete="new-password" aria-label="أعد كتابة كلمة المرور الجديدة" data-confirm-password="#newPassword"></div>
+</div>
+<button class="btn btn-primary mt-5 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">تغيير كلمة المرور</button>
+</form>
+<article class="card p-5 sm:p-6"><span class="icon-box"><i class="ri-logout-box-r-line text-brand-600" aria-hidden="true"></i></span><h3 class="font-bold text-xl text-slate-900 mt-4">تسجيل الخروج</h3><p class="muted mt-2">اخرج من حسابك على هذا الجهاز.</p><button class="btn btn-outline !text-red-600 !border-red-200 mt-5 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="button" data-action="logout">تسجيل الخروج</button></article>
+<div data-demo-profile-reset></div>
+</div></section>
+
+</div>
+</section>
+</main>
 <div id="site-footer"></div>
 <div id="bottom-nav"></div>
 <script src="assets/js/config.js"></script>

@@ -31,6 +31,11 @@
   function normalizePayload(form, data) {
     delete data.locationQuery;
     delete data.serviceQuery;
+    delete data[['place', 'Type'].join('')];
+    if (form.id === 'technician-settings-form') {
+      delete data.specialization;
+      delete data.nationalId;
+    }
     if (form.id === 'booking-form') {
       var technicianId = query('technicianId');
       delete data.technicianId;
@@ -114,6 +119,14 @@
       if (invalid) {
         markInvalid(field, true); valid = false; firstInvalid = firstInvalid || field;
         window.UI.toast('الرقم القومي يجب أن يكون 14 رقمًا', true);
+      }
+    });
+    form.querySelectorAll('[data-confirm-password]').forEach(function (field) {
+      var target = form.querySelector(field.dataset.confirmPassword);
+      var invalid = Boolean(field.value || (target && target.value)) && (!target || field.value !== target.value);
+      if (invalid) {
+        markInvalid(field, true); valid = false; firstInvalid = firstInvalid || field;
+        window.UI.toast('كلمتا المرور غير متطابقتين', true);
       }
     });
     var ratingInput = form.querySelector('input[name="rating"][required]');
@@ -202,6 +215,20 @@
       ]);
       loginForm.insertAdjacentElement('afterend', panel);
     }
+
+    document.querySelectorAll('[data-demo-profile-reset]').forEach(function (slot) {
+      var resetCard = el('article', {
+        className: 'card p-5 sm:p-6 !border-amber-200 bg-amber-50',
+        attrs: {'aria-label': t('بيانات العرض التجريبي')},
+        dataset: {demoControl: 'profile-reset'}
+      }, [
+        el('span', {className: 'icon-box'}, [window.Dom.icon('ri-flask-line', 'text-amber-700')]),
+        el('h3', {className: 'font-bold text-xl text-slate-900 mt-4', text: t('بيانات العرض التجريبي')}),
+        el('p', {className: 'muted mt-2', text: t('أعد البيانات التجريبية إلى حالتها الأولى قبل العرض. لن يتم حذف اختيار اللغة.')}),
+        el('div', {className: 'mt-5'}, [demoResetButton()])
+      ]);
+      slot.appendChild(resetCard);
+    });
 
     var settingsForm = document.getElementById('settings-form');
     if (settingsForm) {
@@ -420,9 +447,10 @@
         window.UI.toast('رابط الطلب غير مكتمل. افتح الصفحة من طلب موجود في حسابك.', true);
         return;
       }
-      runAction(actionNode, window.Api.patch('/service-requests/' + encodeURIComponent(orderId), {
+      var performStatus = function (extra) {
+      runAction(actionNode, window.Api.patch('/service-requests/' + encodeURIComponent(orderId), Object.assign({
         status: actionNode.dataset.status
-      }), function () {
+      }, extra || {})), function () {
         window.UI.toast(t('تم تحديث حالة الطلب إلى:') + ' ' + t(actionNode.dataset.statusAr || ''));
         document.dispatchEvent(new CustomEvent('order-updated', {detail: {id: orderId, status: actionNode.dataset.status}}));
         if (actionNode.dataset.redirect) {
@@ -431,8 +459,22 @@
             target += '?id=' + encodeURIComponent(orderId);
           }
           setTimeout(function () { location.href = target; }, 700);
+        } else if (actionNode.dataset.status === 'rejected' && document.body.dataset.page === 'technician-order-details.html') {
+          setTimeout(function () { location.href = 'nearby-orders.html'; }, 700);
         }
       });
+      };
+      if (actionNode.dataset.status === 'accepted') {
+        window.UI.openModal({title: 'قبول الطلب', body: 'هل تريد قبول هذا الطلب؟ سيصل إشعار للعميل وسيُضاف الطلب إلى جدول مواعيدك.',
+          confirmText: 'قبول الطلب', onConfirm: function () { performStatus(); }});
+      } else if (actionNode.dataset.status === 'rejected') {
+        var reason = document.createElement('textarea');
+        reason.className = 'input'; reason.rows = 3;
+        reason.placeholder = t('سبب الرفض (اختياري)');
+        reason.setAttribute('aria-label', t('سبب الرفض (اختياري)'));
+        window.UI.openModal({title: 'رفض الطلب', body: reason, confirmText: 'رفض الطلب', danger: true,
+          onConfirm: function () { performStatus({rejectionReason: reason.value.trim()}); }});
+      } else performStatus();
     }
     if (action === 'print') window.print();
     if (action === 'copy-code') {

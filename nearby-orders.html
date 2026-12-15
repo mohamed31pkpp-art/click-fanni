@@ -18,17 +18,15 @@
 </head>
 <body data-page="nearby-orders.html" class="bg-slate-50 text-slate-900 antialiased">
 <div id="site-header"></div>
-<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-map-pin-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الطلبات القريبة</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">تصفح الطلبات القريبة منك وفلترها حسب التخصص ومنطقة الخدمة.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
-<div class="card p-5 sm:p-6"><div class="grid lg:grid-cols-4 gap-4">
-<div class="flex flex-wrap gap-2 lg:col-span-2" data-tabs>
-<button type="button" class="tab-btn active transition-all duration-200 ease-out" data-tab="all">الكل</button>
-<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="سباكة">سباكة</button>
-<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="كهرباء">كهرباء</button>
-<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="تكييف">تكييف</button>
-<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="نجارة">نجارة</button>
-</div>
-<select id="location-filter" class="input" data-location-select data-include-all="true" data-all-label="كل المناطق" data-filter-select="[data-order-card]" aria-label="منطقة الخدمة" autocomplete="off"></select>
-<input name="orderQuery" class="input" type="search" placeholder="ابحث في الطلبات..." data-search-target="[data-order-card]" aria-label="ابحث في الطلبات..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-map-pin-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الطلبات القريبة</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">كل الطلبات القريبة المناسبة لتخصصك ومناطق عملك، مع البحث والفلترة والترتيب.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<div data-nearby-availability class="mb-6"></div>
+<div class="card p-5 sm:p-6"><div class="flex flex-wrap items-center justify-between gap-4 mb-6"><h2 class="font-bold text-xl text-slate-900">كل الطلبات القريبة المناسبة لك</h2><b data-nearby-count class="text-brand-700"></b></div>
+<div class="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
+<input id="nearby-search" name="orderQuery" class="input" type="search" placeholder="ابحث في الطلبات..." aria-label="ابحث في الطلبات..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+<select id="nearby-category" class="input" aria-label="نوع الخدمة"><option value="">كل الخدمات</option><option value="سباكة">سباكة</option><option value="كهرباء">كهرباء</option><option value="تكييف">تكييف</option><option value="نجارة">نجارة</option><option value="أجهزة منزلية">أجهزة منزلية</option><option value="دهانات">دهانات</option><option value="تنظيف">تنظيف</option></select>
+<select id="location-filter" class="input" data-location-select data-include-all="true" data-all-label="كل المناطق" aria-label="منطقة الخدمة" autocomplete="off"></select>
+<input id="nearby-date" class="input" type="date" aria-label="تاريخ الموعد">
+<select id="nearby-sort" class="input" aria-label="ترتيب الطلبات"><option value="nearest">الأقرب</option><option value="newest">الأحدث</option><option value="appointment">الموعد الأقرب</option><option value="price">السعر الأعلى</option></select>
 </div></div>
 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 mt-6" data-render="nearby-orders"></div></section></main>
 <div id="site-footer"></div>

@@ -22,6 +22,14 @@
     });
     if (options.dataset) Object.keys(options.dataset).forEach(function (name) { node.dataset[name] = String(options.dataset[name]); });
     if (options.on) Object.keys(options.on).forEach(function (name) { node.addEventListener(name, options.on[name]); });
+    ['type', 'name', 'value', 'placeholder', 'href', 'src', 'alt', 'rows', 'min', 'max', 'step', 'accept', 'autocomplete', 'autocorrect', 'autocapitalize', 'spellcheck', 'disabled', 'checked', 'selected', 'readOnly', 'required', 'id', 'htmlFor'].forEach(function (name) {
+      if (options[name] !== undefined) node[name] = options[name];
+    });
+    if (options.style) node.setAttribute('style', options.style);
+    if (options.onclick) node.addEventListener('click', options.onclick);
+    Object.keys(options).forEach(function (name) {
+      if (name.indexOf('aria-') === 0 || name.indexOf('data-') === 0) node.setAttribute(name, String(options[name]));
+    });
     if (children !== undefined) append(node, children);
     return node;
   }
@@ -123,6 +131,7 @@
     icon: icon,
     iconText: iconText,
     loading: loading,
+    skeletonCard: skeletonCard,
     empty: function (container, message, actions) { state(container, 'empty', message, null, actions); },
     error: function (container, message, onRetry, actions) { state(container, 'error', message, onRetry, actions); },
     setBusy: setBusy
