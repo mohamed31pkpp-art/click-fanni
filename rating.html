@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تقييم الفني والخدمة | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="rating.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-star-fill text-amber-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">تقييم الفني والخدمة</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">رأيك يهمنا لتحسين جودة الخدمات.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<div class="max-w-3xl mx-auto space-y-6"><div data-detail="rating-context"></div>
+<form id="rating-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/reviews" data-method="POST" data-success="شكرًا! تم إرسال تقييمك" data-redirect="client-orders.html" data-requires-id="true">
+<input type="hidden" name="orderId" data-query-id><input type="hidden" name="rating" value="" required>
+<div class="text-center"><div data-stars class="inline-flex items-center justify-center gap-1" role="group" aria-label="اختر تقييمًا بالنجوم"><button type="button" class="star-btn transition-all duration-200 ease-out" data-value="1" aria-label="تقييم 1 من 5" aria-pressed="false"><i class="ri-star-fill" aria-hidden="true"></i></button><button type="button" class="star-btn transition-all duration-200 ease-out" data-value="2" aria-label="تقييم 2 من 5" aria-pressed="false"><i class="ri-star-fill" aria-hidden="true"></i></button><button type="button" class="star-btn transition-all duration-200 ease-out" data-value="3" aria-label="تقييم 3 من 5" aria-pressed="false"><i class="ri-star-fill" aria-hidden="true"></i></button><button type="button" class="star-btn transition-all duration-200 ease-out" data-value="4" aria-label="تقييم 4 من 5" aria-pressed="false"><i class="ri-star-fill" aria-hidden="true"></i></button><button type="button" class="star-btn transition-all duration-200 ease-out" data-value="5" aria-label="تقييم 5 من 5" aria-pressed="false"><i class="ri-star-fill" aria-hidden="true"></i></button></div>
+<p id="rating-label" class="hint mt-2">اختر تقييمًا بالنجوم</p></div>
+<fieldset class="mt-7"><legend class="label">ما الذي أعجبك؟</legend><div class="flex flex-wrap gap-2"><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="دقة في المواعيد" class="accent-blue-700"> دقة في المواعيد</label><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="سعر مناسب" class="accent-blue-700"> سعر مناسب</label><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="جودة العمل" class="accent-blue-700"> جودة العمل</label><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="سرعة الاستجابة" class="accent-blue-700"> سرعة الاستجابة</label><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="نظافة المكان" class="accent-blue-700"> نظافة المكان</label><label class="badge !py-2 !px-4 cursor-pointer"><input type="checkbox" name="tags" value="أمانة وأخلاق" class="accent-blue-700"> أمانة وأخلاق</label></div></fieldset>
+<div class="mt-6"><label class="label" for="comment">اكتب تقييمك أو ملاحظاتك (اختياري)</label><textarea class="input" id="comment" name="comment" rows="4" placeholder="اكتب ملاحظاتك عن الخدمة..." aria-label="اكتب ملاحظاتك عن الخدمة..."></textarea></div>
+<button class="btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">إرسال التقييم</button>
+</form></div></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الإعدادات | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="settings.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-settings-3-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الإعدادات</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">تحكم في الإشعارات واللغة ومنطقة الخدمة الافتراضية والأمان.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<form id="settings-form" class="card p-5 sm:p-6 max-w-3xl mx-auto" data-api-form data-endpoint="/users/me/settings" data-method="PATCH" data-success="تم حفظ الإعدادات">
+<div id="settings-state" class="mb-6"></div>
+<div class="space-y-6">
+<label class="flex items-center justify-between gap-6 border rounded-2xl p-5"><span><b class="block">إشعارات الطلبات</b><span class="hint">تنبيه عند قبول الطلب ووصول الفني</span></span><input type="checkbox" name="orderNotifications" class="switch"></label>
+<label class="flex items-center justify-between gap-6 border rounded-2xl p-5"><span><b class="block">إشعارات العروض</b><span class="hint">تنبيه عند نشر عرض جديد</span></span><input type="checkbox" name="offerNotifications" class="switch"></label>
+<label class="flex items-center justify-between gap-6 border rounded-2xl p-5"><span><b class="block">رسائل SMS</b><span class="hint">رسائل نصية للحالات المهمة</span></span><input type="checkbox" name="smsNotifications" class="switch"></label>
+<div class="grid md:grid-cols-2 gap-6">
+<div><label class="label" for="language">اللغة</label><select class="input" id="language" name="language" data-language-select required><option value="ar">العربية</option><option value="en">English</option></select></div>
+<div><div class="mb-3"><label class="label" for="defaultLocationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="defaultLocationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#defaultLocationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="defaultLocationId">منطقة الخدمة الافتراضية</label><select class="input" id="defaultLocationId" name="defaultLocationId" data-location-select required aria-label="منطقة الخدمة الافتراضية" autocomplete="off"></select></div></div>
+</div>
+<div><label class="label" for="newPassword">كلمة مرور جديدة (اختياري)</label><input class="input" id="newPassword" name="newPassword" type="password" placeholder="اتركها فارغة لعدم التغيير" autocomplete="new-password" aria-label="اتركها فارغة لعدم التغيير"></div>
+</div>
+<button class="btn btn-primary mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">حفظ الإعدادات</button>
+</form></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>

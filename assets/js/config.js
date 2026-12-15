@@ -1,0 +1,26 @@
+/* ============================================================
+   Project configuration.
+   API_BASE_URL is a relative path by default ('api'), so the
+   frontend works as-is when the API is served from the same
+   domain/path (for example https://example.com/api/...).
+   Point it to an absolute URL only if the API lives elsewhere.
+   Load order: config -> i18n -> locations -> api -> dom -> ui -> app -> pages.
+   ============================================================ */
+window.APP_CONFIG = {
+  APP_NAME: 'كليك فني',
+  APP_NAME_EN: 'Click Fanni',
+  SLOGAN: 'صلح بيتك بضغطة',
+  SLOGAN_EN: 'Fix your home in one click',
+  API_BASE_URL: 'api',
+  CURRENCY: 'ج.م',
+  CURRENCY_EN: 'EGP',
+  LOCALE: 'ar-EG',
+  LOCALE_EN: 'en-EG',
+  LANGUAGE_KEY: 'clickFanniLanguage',
+  TOKEN_KEY: 'clickFanniToken',
+  USER_KEY: 'clickFanniUser',
+  // Official store links. Leave empty to show the website actions
+  // on the download page instead of store buttons.
+  GOOGLE_PLAY_URL: '',
+  APP_STORE_URL: ''
+};

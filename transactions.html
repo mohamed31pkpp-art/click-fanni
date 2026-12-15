@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سجل الأرباح والمعاملات | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="transactions.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-file-list-3-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">سجل الأرباح والمعاملات</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">ابحث في معاملاتك وسحوباتك وفلترها حسب الحالة.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<div class="card p-5 sm:p-6"><div class="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
+<div class="flex flex-wrap gap-2" data-tabs>
+<button type="button" class="tab-btn active transition-all duration-200 ease-out" data-tab="all">الكل</button>
+<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="completed">مكتملة</button>
+<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="pending">قيد المعالجة</button>
+<button type="button" class="tab-btn transition-all duration-200 ease-out" data-tab="withdrawal">سحوبات</button>
+</div>
+<input name="transactionQuery" class="input lg:max-w-sm" type="search" placeholder="ابحث في المعاملات..." data-search-target="[data-transaction]" aria-label="ابحث في المعاملات..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+</div>
+<div class="space-y-6 mt-6" data-render="transactions"></div>
+<div class="mt-6" data-summary="transactions"></div></div></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>

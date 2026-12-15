@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أرباح الحرفي | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="technician-earnings.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-wallet-3-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">أرباح الحرفي</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">تابع رصيدك وأرباحك وسجل معاملاتك.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<div class="space-y-6"><div data-summary="earnings"></div>
+<div class="grid lg:grid-cols-3 gap-6">
+<section class="lg:col-span-2"><h2 class="section-title mb-6">سجل المعاملات</h2><div class="space-y-6" data-render="transactions"></div></section>
+<form class="card p-5 sm:p-6 h-fit" data-api-form data-endpoint="/withdrawals" data-method="POST" data-success="تم إرسال طلب سحب الأرباح">
+<h2 class="font-bold text-slate-900 mb-4">طلب سحب الأرباح</h2><div class="space-y-6">
+<div><label class="label" for="amount">المبلغ (ج.م)</label><input class="input" id="amount" name="amount" type="number" min="1" step="0.01" placeholder="أدخل مبلغ السحب" required aria-label="أدخل مبلغ السحب"></div>
+<div><label class="label" for="method">وسيلة السحب</label><select class="input" id="method" name="method" required><option value="">اختر...</option><option value="vodafone_cash">فودافون كاش</option><option value="bank_transfer">تحويل بنكي</option><option value="fawry">فوري</option></select></div>
+<div><label class="label" for="account">رقم المحفظة / الحساب</label><input class="input" id="account" name="account" type="text" placeholder="أدخل رقم المحفظة أو الحساب" required aria-label="أدخل رقم المحفظة أو الحساب"></div>
+</div><button class="btn btn-primary w-full mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">طلب سحب الأرباح</button></form>
+</div></div></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>

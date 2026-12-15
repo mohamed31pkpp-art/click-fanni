@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>إنشاء طلب صيانة | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="booking.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-edit-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">إنشاء طلب صيانة</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">أكمل الخطوات الأربع واختر منطقة الخدمة والموعد المناسب لك.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<div class="card p-5 mb-6"><div class="progress-steps">
+<div class="step" data-step-dot="1"><span class="dot">1</span>الخدمة والعطل</div>
+<div class="step" data-step-dot="2"><span class="dot">2</span>الموقع</div>
+<div class="step" data-step-dot="3"><span class="dot">3</span>الموعد والدفع</div>
+<div class="step" data-step-dot="4"><span class="dot">4</span>المراجعة</div>
+</div></div>
+<form id="booking-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/service-requests" data-method="POST" data-success="تم إنشاء طلب الصيانة بنجاح" data-redirect-template="payment.html?id={id}">
+<input type="hidden" name="serviceId"><input type="hidden" name="technicianId">
+<section data-booking-step="1"><h2 class="font-bold text-xl text-slate-900 mb-6">1) الخدمة ووصف العطل</h2>
+<div class="grid md:grid-cols-2 gap-6">
+<div><label class="label" for="category">نوع الخدمة</label><select class="input" id="category" name="category" required><option value="">اختر...</option><option value="سباكة">سباكة</option><option value="كهرباء">كهرباء</option><option value="تكييف">تكييف</option><option value="نجارة">نجارة</option><option value="أجهزة منزلية">أجهزة منزلية</option><option value="دهانات">دهانات</option><option value="تنظيف">تنظيف</option></select></div>
+<div><label class="label" for="preferredTimeNote">ملاحظة للفني (اختياري)</label><input class="input" id="preferredTimeNote" name="preferredTimeNote" type="text" placeholder="اكتب أي ملاحظة مهمة عن العطل أو الوصول" aria-label="اكتب أي ملاحظة مهمة عن العطل أو الوصول"></div>
+</div>
+<div class="mt-6"><label class="label" for="description">وصف العطل</label><textarea class="input" id="description" name="description" rows="4" placeholder="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟" required aria-label="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟"></textarea></div>
+<div class="mt-6"><label class="label" for="photo">صورة العطل (اختياري)</label><input class="input" id="photo" name="photo" type="file" accept="image/*"></div></section>
+<section data-booking-step="2" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">2) موقع الخدمة</h2>
+<div class="grid md:grid-cols-2 gap-6">
+<div><label class="label" for="governorate">المحافظة</label><select class="input" id="governorate" name="governorate" data-governorate-select required aria-label="المحافظة"></select></div>
+<div><div class="mb-3"><label class="label" for="locationId-search">ابحث في مناطق الخدمة</label><input name="locationQuery" class="input" id="locationId-search" type="search" placeholder="اكتب اسم المنطقة للتصفية" aria-label="اكتب اسم المنطقة للتصفية" data-location-search data-location-target="#locationId" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div><div><label class="label" for="locationId">منطقة الخدمة</label><select class="input" id="locationId" name="locationId" data-location-select required aria-label="منطقة الخدمة" autocomplete="off"></select></div></div>
+<div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
+<div><label class="label" for="placeType">نوع المكان</label><select class="input" id="placeType" name="placeType" required><option value="">اختر...</option><option value="home">المنزل</option><option value="work">العمل</option></select></div>
+</div>
+<a class="btn btn-outline mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="location.html">فتح صفحة تحديد الموقع</a></section>
+<section data-booking-step="3" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">3) الموعد وطريقة الدفع</h2>
+<div class="grid md:grid-cols-2 gap-6">
+<div><label class="label" for="date">تاريخ الموعد</label><input class="input" id="date" name="date" type="date" required></div>
+<div><label class="label" for="time">وقت الموعد</label><input class="input" id="time" name="time" type="time" required></div>
+<div><label class="label" for="paymentMethod">طريقة الدفع</label><select class="input" id="paymentMethod" name="paymentMethod" required><option value="cash" selected>نقدًا (كاش)</option><option value="visa">بطاقة فيزا</option><option value="vodafone_cash">فودافون كاش</option><option value="fawry">فوري</option></select></div>
+<div><label class="label" for="coupon">كود خصم (اختياري)</label><input class="input" id="coupon" name="coupon" type="text" placeholder="أدخل كود الخصم إن وجد" aria-label="أدخل كود الخصم إن وجد" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+</div>
+<div class="bg-brand-50 rounded-2xl p-5 mt-6"><b>تسعير الطلب:</b><p class="muted mt-1">تظهر لك تكلفة الخدمة ورسوم الانتقال والإجمالي قبل تأكيد الدفع.</p></div></section>
+<section data-booking-step="4" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">4) مراجعة وتأكيد الطلب</h2>
+<ul id="booking-summary" class="bg-slate-50 rounded-2xl p-5 leading-relaxed"></ul>
+<label class="flex gap-2 mt-6"><input type="checkbox" name="confirm" required class="mt-1 accent-blue-700"><span>أؤكد صحة البيانات وأوافق على الشروط والأحكام.</span></label></section>
+<div class="flex flex-wrap gap-3 mt-8">
+<button type="button" id="booking-prev" class="btn btn-outline hidden transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">السابق</button>
+<button type="button" id="booking-next" class="btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">التالي <i class="ri-arrow-left-line dir-arrow" aria-hidden="true"></i></button>
+<button type="submit" id="booking-submit" class="btn btn-primary hidden transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">تأكيد وإنشاء الطلب</button>
+</div></form></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>

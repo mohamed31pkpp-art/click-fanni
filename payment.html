@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>اختيار وسيلة الدفع | كليك فني Click Fanni</title>
+<meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="payment.html" class="bg-slate-50 text-slate-900 antialiased">
+<div id="site-header"></div>
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-bank-card-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">اختر وسيلة الدفع</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">اختر الطريقة الأنسب لك لإتمام الدفع. الدفع نقدًا هو الخيار الافتراضي.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<form id="payment-form" class="grid lg:grid-cols-3 gap-6" data-api-form data-endpoint="/payments" data-method="POST" data-success="تم تسجيل وسيلة الدفع بنجاح" data-redirect-template="invoice.html?id={id}" data-requires-id="true">
+<input type="hidden" name="orderId" data-query-id>
+<div class="lg:col-span-2 space-y-6">
+<label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="cash" class="w-5 h-5 accent-blue-600" checked><span class="text-4xl"><i class="ri-money-dollar-circle-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">الدفع نقدًا (كاش)</b><span class="hint">ادفع للفني عند الوصول</span></span><span class="badge badge-orange">الافتراضي</span></label>
+<label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="visa" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-bank-card-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">بطاقة فيزا</b><span class="hint">ادفع ببطاقتك البنكية بأمان</span></span></label>
+<label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="vodafone_cash" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-smartphone-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">فودافون كاش</b><span class="hint">ادفع باستخدام محفظة فودافون كاش</span></span></label>
+<label class="card p-5 flex items-center gap-6 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="paymentMethod" value="fawry" class="w-5 h-5 accent-blue-600"><span class="text-4xl"><i class="ri-file-list-3-line text-slate-500" aria-hidden="true"></i></span><span class="flex-1"><b class="block text-slate-900">فوري</b><span class="hint">ادفع باستخدام فوري</span></span></label>
+<div class="card p-5 sm:p-6"><h2 class="font-bold text-slate-900 mb-4">بيانات الدفع الإلكتروني (عند الحاجة)</h2><div class="grid md:grid-cols-2 gap-6">
+<div><label class="label" for="walletPhone">رقم الهاتف / المحفظة</label><input class="input" id="walletPhone" name="walletPhone" type="tel" placeholder="أدخل رقم الهاتف" aria-label="أدخل رقم الهاتف"></div>
+<div><label class="label" for="coupon">كود خصم</label><input class="input" id="coupon" name="coupon" type="text" placeholder="أدخل كود الخصم إن وجد" aria-label="أدخل كود الخصم إن وجد" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
+</div><p class="hint mt-3">عند اختيار الدفع بالبطاقة ستكمل عملية الدفع في صفحة دفع آمنة.</p></div>
+</div>
+<aside class="space-y-6"><div data-detail="payment-summary"></div>
+<button class="btn btn-primary w-full transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">متابعة الدفع</button>
+<a class="btn btn-outline w-full transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" data-query-link="invoice.html" href="invoice.html">عرض الفاتورة</a></aside>
+</form></section></main>
+<div id="site-footer"></div>
+<div id="bottom-nav"></div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/app.js"></script>
+<script src="assets/js/pages.js"></script>
+</body>
+</html>
