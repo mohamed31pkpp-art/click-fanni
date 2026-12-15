@@ -406,10 +406,9 @@
       }
     });
     (db.transactions || []).forEach(function (item) {
-      if (item.type !== 'earning' || !item.orderId) return;
-      var linkedOrder = db.orders.find(function (order) { return String(order.id) === String(item.orderId); });
-      if (!linkedOrder) return;
-      var gross = Math.round(numberValue(linkedOrder.total));
+      if (item.type !== 'earning') return;
+      var linkedOrder = item.orderId ? db.orders.find(function (order) { return String(order.id) === String(item.orderId); }) : null;
+      var gross = linkedOrder ? Math.round(numberValue(linkedOrder.total)) : Math.round(numberValue(item.amount) / 0.95);
       var fee = Math.round(gross * 0.05);
       if (item.amount !== gross - fee || item.platformFee !== fee) changed = true;
       item.orderTotal = gross;

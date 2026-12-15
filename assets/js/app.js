@@ -531,6 +531,16 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     renderDemoControls();
+    var today = new Date();
+    var tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    function dateValue(date) {
+      return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    }
+    var bookingDate = document.getElementById('date');
+    if (bookingDate && document.body.dataset.page === 'booking.html') {
+      bookingDate.min = dateValue(today);
+      if (!bookingDate.value || bookingDate.value < bookingDate.min) bookingDate.value = dateValue(tomorrow);
+    }
     /* Search/filter fields never offer browser-history suggestions. */
     document.querySelectorAll('input[type="search"], [data-search-target], [data-location-search], #client-query').forEach(function (input) {
       input.setAttribute('autocomplete', 'off');
