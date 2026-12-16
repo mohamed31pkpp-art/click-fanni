@@ -6,6 +6,7 @@
 (function () {
   'use strict';
   var DICTIONARY = {
+  "المنطقة": "Area",
   "استقبل طلبات قريبة وجدول مهامك وأرباحك": "Receive nearby orders and manage your tasks and earnings",
   "اطلب صيانة وتابع طلبك خطوة بخطوة": "Request maintenance and track your order step by step",
   "1) الخدمة ووصف العطل": "1) Service and fault description",
@@ -721,7 +722,6 @@
   "داخل محافظة الدقهلية": "in Dakahlia Governorate",
   "دردشة": "Chat",
   "دردشة مع العميل": "Chat with customer",
-  "دفع مرن": "Flexible payment",
   "دفع واضح": "Clear payment",
   "دقة في المواعيد": "Punctuality",
   "دكرنس": "Dekernes",
@@ -980,8 +980,6 @@
   "يمكنك طلب تحديث بياناتك أو حذف حسابك عبر الدعم، مع مراعاة الالتزامات القانونية والمحاسبية.": "You can request to update your information or delete your account through support, subject to legal and accounting obligations.",
   "يوتيوب": "YouTube",
   "— صلح بيتك بضغطة —": "— Fix your home in one click —",
-  "متابعة مستمرة": "Continuous follow-up",
-  "أمان": "Safety",
   "تحميل APK": "Download APK",
   "اختر طريقة التحميل": "Choose how to download",
   "حمّل التطبيق على هاتفك لطلب الصيانة ومتابعة حالة الطلب من مكان واحد.": "Download the app on your phone to request maintenance and follow your order status in one place.",

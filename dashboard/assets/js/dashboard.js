@@ -208,12 +208,13 @@
       return el('th', {attrs: {scope: 'col'}, text: t(header)});
     }))]);
     var tbody = el('tbody', {}, rows.map(function (cells) {
-      return el('tr', {}, cells.map(function (cell) {
-        if (cell instanceof Node) return el('td', {}, [cell]);
+      return el('tr', {}, cells.map(function (cell, index) {
+        var label = {'data-label': t(headers[index] || '')};
+        if (cell instanceof Node) return el('td', {attrs: label}, [cell]);
         if (cell && typeof cell === 'object') {
-          return el('td', {className: cell.wrap ? 'wrap-cell' : ''}, [cell.node]);
+          return el('td', {className: cell.wrap ? 'wrap-cell' : '', attrs: label}, [cell.node]);
         }
-        return el('td', {text: cell === null || cell === undefined || cell === '' ? '—' : String(cell)});
+        return el('td', {attrs: label, text: cell === null || cell === undefined || cell === '' ? '—' : String(cell)});
       }));
     }));
     return el('div', {className: 'table-wrap'}, [
@@ -550,7 +551,7 @@
     var body = el('div');
     window.Dom.loading(body, 1);
     window.UI.openModal({title: 'تفاصيل الطلب #' + id, body: body, confirmText: 'إغلاق',
-      cancelText: 'إغلاق', onConfirm: function () {}});
+      cancelText: null, onConfirm: function () {}});
     Promise.all([S.order(id), S.technicians({specialization: ''})]).then(function (results) {
       var order = results[0];
       var technicians = results[1].filter(function (tech) {
@@ -746,7 +747,7 @@
     var body = el('div');
     window.Dom.loading(body, 1);
     window.UI.openModal({title: 'تفاصيل العميل', body: body, confirmText: 'إغلاق',
-      cancelText: 'إغلاق', onConfirm: function () {}});
+      cancelText: null, onConfirm: function () {}});
     S.customer(id).then(function (customer) {
       clear(body);
       append(body, [
@@ -855,7 +856,7 @@
     var body = el('div');
     window.Dom.loading(body, 1);
     window.UI.openModal({title: 'تفاصيل الفني', body: body, confirmText: 'إغلاق',
-      cancelText: 'إغلاق', onConfirm: function () {}});
+      cancelText: null, onConfirm: function () {}});
     S.technician(id).then(function (tech) {
       clear(body);
       var payout = tech.payoutMethodsMasked || {};
@@ -874,7 +875,7 @@
         detailGrid([
           ['الاسم', tech.fullName], ['البريد الإلكتروني', tech.email],
           ['الهاتف', tech.phone], ['التخصص', t(tech.specialization || '')],
-          ['الرقم القومي', tech.nationalIdMasked || '—'],
+          ['الرقم القومي', tech.nationalId || tech.nationalIdMasked || '—'],
           ['سنوات الخبرة', num(tech.experience || 0)],
           ['المنطقة', locationLabel(tech.locationId)], ['العنوان', tech.address],
           ['مناطق العمل', (tech.serviceAreaIds || []).map(locationLabel).join('، ')],

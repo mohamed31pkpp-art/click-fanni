@@ -387,7 +387,9 @@
         closeButton
       ]),
       body,
-      el('div', {className: 'flex flex-wrap justify-end gap-2 mt-6'}, [cancelButton, confirmButton])
+      el('div', {className: 'modal-actions flex flex-wrap justify-end gap-2 mt-6'},
+        [options.cancelText === null ? null : cancelButton,
+         options.confirmText === null ? null : confirmButton])
     ]);
     var backdrop = el('div', {className: 'modal-backdrop'}, [panel]);
     function focusable() {

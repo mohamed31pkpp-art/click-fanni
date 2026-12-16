@@ -1889,6 +1889,9 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
   function adminUserView(db, user) {
     var result = publicUser(user);
     delete result.passwordHash;
+    /* Admin-only view: the dashboard shows the full national ID.
+       Public/customer/technician views keep it masked or hidden. */
+    result.nationalId = user.nationalId || '';
     result.locationName = locationName(user.locationId);
     var orders = db.orders.filter(function (order) {
       return user.role === 'Customer'

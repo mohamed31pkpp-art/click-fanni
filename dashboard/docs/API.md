@@ -72,7 +72,7 @@ Demo فقط؛ في الإنتاج يُنشأ حساب المدير من البا
 | GET | `/admin/customers?q&status&locationId` | العملاء مع عدد الطلبات والمكتمل وإجمالي المدفوع وحالة الحساب. |
 | GET | `/admin/customers/{id}` | تفاصيل عميل مع طلباته وشكاواه وتقييماته. |
 | PATCH | `/admin/customers/{id}/status` | `{accountStatus: "active" \| "suspended"}`. الموقوف لا يستطيع الدخول للموقع الرئيسي. |
-| GET | `/admin/technicians?q&specialization&availability&identityStatus&status&minRating&locationId` | الفنيون مع التقييم والتوفر والرصيد وحالة الاعتماد والحساب. الرقم القومي مقنّع دائمًا (`nationalIdMasked`) ولا يرجع كاملًا أبدًا. |
+| GET | `/admin/technicians?q&specialization&availability&identityStatus&status&minRating&locationId` | الفنيون مع التقييم والتوفر والرصيد وحالة الاعتماد والحساب. الرقم القومي يرجع كاملًا للإدارة فقط (`nationalId`) ولا يظهر في أي رد عام أو للعميل/الفني. |
 | GET | `/admin/technicians/{id}` | تفاصيل فني كاملة: مناطق العمل، وسائل الاستلام مقنّعة، الأرصدة، الطلبات، التقييمات، السحوبات والمعاملات. |
 | PATCH | `/admin/technicians/{id}/status` | `{accountStatus}` تفعيل/إيقاف؛ الإيقاف يجعله غير متاح ولا يظهر للعملاء. |
 | PATCH | `/admin/technicians/{id}/identity` | `{identityStatus: "verified" \| "pending" \| "rejected"}` اعتماد/رفض. غير المعتمد لا يظهر للعملاء ولا يدخل الموقع ولا تُسند إليه طلبات. |
@@ -131,7 +131,7 @@ Demo فقط؛ في الإنتاج يُنشأ حساب المدير من البا
 
 - تحقق في كل مسار `/admin/*` من JWT ودور `Admin` على الخادم؛ حماية
   الواجهة للتنقل فقط.
-- لا تُرجع `passwordHash` أو الرقم القومي الكامل أو بيانات استلام كاملة
+- لا تُرجع `passwordHash` أو بيانات استلام كاملة؛ الرقم القومي الكامل للإدارة فقط ولا يظهر في الردود العامة
   في أي رد إدارة؛ المقنّع فقط.
 - إشعارات الإدارة (تغيير حالة، إسناد، اعتماد، سحب، رد شكوى، إيقاف حساب)
   تُبث عبر SignalR بحدث `ReceiveNotification` مثل إشعارات الموقع الرئيسي،
