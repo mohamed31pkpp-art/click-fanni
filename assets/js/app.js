@@ -37,10 +37,14 @@
       delete data.nationalId;
     }
     if (form.id === 'booking-form') {
-      var technicianId = query('technicianId');
+      var requestType = data.requestType === 'direct' ? 'direct' : 'public';
+      var technicianId = requestType === 'direct'
+        ? (data.directTechnicianId || query('technicianId')) : '';
+      data.requestType = requestType;
+      delete data.directTechnicianId;
       delete data.technicianId;
       data.TechnicianId = technicianId
-        ? (/^\d+$/.test(technicianId) ? Number(technicianId) : technicianId)
+        ? (/^\d+$/.test(String(technicianId)) ? Number(technicianId) : technicianId)
         : null;
     }
     return data;
@@ -70,6 +74,21 @@
     var hasFile = fileInputs.some(function (input) {
       return input.files && input.files.length && input.files[0].size > 0;
     });
+    var draftPhoto = null;
+    if (form.id === 'booking-form' && !hasFile) {
+      try {
+        var draft = JSON.parse(window.sessionStorage.getItem('clickFanniBookingDraft_v1') || 'null');
+        if (draft && /^data:image\//.test(draft.photoDataUrl || '')) {
+          var parts = draft.photoDataUrl.split(',');
+          var mime = (parts[0].match(/data:([^;]+)/) || [])[1] || 'image/jpeg';
+          var binary = window.atob(parts[1] || '');
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+          draftPhoto = new File([bytes], draft.photoName || 'fault-photo.jpg', {type: mime});
+          hasFile = true;
+        }
+      } catch (error) { draftPhoto = null; }
+    }
     var forceMultipart = form.dataset.encoding === 'multipart' ||
       (form.getAttribute('enctype') || '').toLowerCase() === 'multipart/form-data';
     if (!hasFile && !forceMultipart) return formData(form);
@@ -89,6 +108,7 @@
         body.append(input.name, input.files[0], input.files[0].name);
       }
     });
+    if (draftPhoto && !body.has('photo')) body.append('photo', draftPhoto, draftPhoto.name);
     return body;
   }
   function markInvalid(field, invalid) {
@@ -324,6 +344,29 @@
       return;
     }
     if (!validate(form)) return;
+    if (form.id === 'location-form') {
+      var locationData = formData(form);
+      var draft = {};
+      try { draft = JSON.parse(window.sessionStorage.getItem('clickFanniBookingDraft_v1') || '{}') || {}; } catch (error) { draft = {}; }
+      draft.step = 3;
+      draft.locationId = locationData.locationId || '';
+      draft.address = locationData.address || '';
+      draft.latitude = locationData.latitude || '';
+      draft.longitude = locationData.longitude || '';
+      try { window.sessionStorage.setItem('clickFanniBookingDraft_v1', JSON.stringify(draft)); } catch (error) {}
+      var locationButton = form.querySelector('[type="submit"]');
+      form.dataset.submitting = 'true';
+      form.setAttribute('aria-busy', 'true');
+      window.Dom.setBusy(locationButton, true, 'جاري الحفظ...');
+      // Saving the address is useful, but continuing the booking must
+      // never depend on it or send the customer back to step 1.
+      window.Api.request('/locations', {method: 'POST', body: locationData}).catch(function () { return null; })
+        .then(function () {
+          window.UI.toast('تم حفظ الموقع، أكمل الموعد والدفع');
+          setTimeout(function () { location.href = 'booking.html?step=3'; }, 350);
+        });
+      return;
+    }
     var endpoint = resolveTemplate(form.dataset.endpoint || form.getAttribute('action') || '', null);
     if (!endpoint || endpoint.indexOf('{id}') !== -1) {
       window.UI.toast('رابط الطلب غير مكتمل. افتح الصفحة من طلب موجود في حسابك.', true);
@@ -364,7 +407,7 @@
           redirect = 'login.html';
         }
       } else if (form.id === 'location-form') {
-        redirect = 'booking.html?location=' + encodeURIComponent(data.locationId || '');
+        redirect = 'booking.html?step=3';
       } else if (form.dataset.redirectTemplate) {
         redirect = resolveTemplate(form.dataset.redirectTemplate, result);
       } else if (form.dataset.redirect) {
@@ -515,14 +558,17 @@
       });
       };
       if (actionNode.dataset.status === 'accepted') {
-        window.UI.openModal({title: 'قبول الطلب', body: 'هل تريد قبول هذا الطلب؟ سيصل إشعار للعميل وسيُضاف الطلب إلى جدول مواعيدك.',
-          confirmText: 'قبول الطلب', onConfirm: function () { performStatus(); }});
+        window.UI.openModal({title: 'قبول الطلب المباشر', body: 'هل تريد قبول هذا الطلب المباشر؟ سيصل إشعار للعميل وسيُضاف الطلب إلى جدول مواعيدك.',
+          confirmText: 'قبول الطلب المباشر', onConfirm: function () { performStatus(); }});
       } else if (actionNode.dataset.status === 'rejected') {
         var reason = document.createElement('textarea');
         reason.className = 'input'; reason.rows = 3;
         reason.placeholder = t('سبب الرفض (اختياري)');
         reason.setAttribute('aria-label', t('سبب الرفض (اختياري)'));
-        window.UI.openModal({title: 'رفض الطلب', body: reason, confirmText: 'رفض الطلب', danger: true,
+        var hidingPublic = actionNode.textContent.indexOf(t('إخفاء الطلب')) !== -1;
+        window.UI.openModal({title: hidingPublic ? 'إخفاء الطلب العام' : 'رفض الطلب',
+          body: hidingPublic ? 'سيختفي هذا الطلب العام من قائمتك فقط، ولن يُلغى على العميل وسيبقى متاحًا لبقية الفنيين.' : reason,
+          confirmText: hidingPublic ? 'إخفاء الطلب' : 'رفض الطلب', danger: true,
           onConfirm: function () { performStatus({rejectionReason: reason.value.trim()}); }});
       } else performStatus();
     }

@@ -1025,3 +1025,39 @@ input[type="time"]::-webkit-datetime-edit{direction:ltr;unicode-bidi:isolate}
   .header-profile__name{display:none!important}
 }
 .maintenance-scene{z-index:-1}
+
+
+/* v4 — calm reading background, compact notifications, dispatch UI */
+body{
+  background:
+    radial-gradient(42rem 26rem at 96% -10rem,rgb(8 47 99/.10),transparent 66%),
+    radial-gradient(34rem 22rem at -12rem 28rem,rgb(249 115 22/.055),transparent 68%),
+    linear-gradient(180deg,#eef3f9 0,#f7f9fc 28rem,#f1f5fa 72rem,#f8fafc 100%);
+}
+body::before{opacity:.28;animation-duration:90s}
+body::after{opacity:.34;animation-duration:48s}
+#main-content>section:not(.hero-wave)::before{opacity:.28}
+.maintenance-scene{opacity:.42}
+.scene-gear--one{width:11rem;height:11rem;font-size:7.5rem;opacity:.42;animation-duration:110s}
+.scene-tool{width:3.15rem;height:3.15rem;border-radius:1.05rem;opacity:.42;box-shadow:none;backdrop-filter:none;animation-duration:16s}
+.scene-tool--one{font-size:1.55rem}
+.scene-tool--two{font-size:1.5rem}
+.scene-route{opacity:.32;animation-duration:26s}
+.hero-float{opacity:.58;animation-duration:8s}
+.card::after{opacity:.07}
+@media(max-width:767px){
+  .maintenance-scene{opacity:.30}
+  .scene-gear--one{width:8.5rem;height:8.5rem;font-size:5.8rem;opacity:.34}
+  .scene-tool{width:2.65rem;height:2.65rem;opacity:.34}
+  .scene-tool--one{font-size:1.3rem}
+  .scene-tool--two{font-size:1.25rem}
+  .hero-float{opacity:.46}
+}
+.notification-card{display:flex;align-items:flex-start;gap:1rem;max-width:56rem}
+.notification-card__footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.notification-action{width:auto!important;min-width:0;max-width:max-content;flex:0 0 auto;padding:.55rem 1rem!important;min-height:2.75rem}
+@media(max-width:520px){
+  .notification-card{gap:.75rem}
+  .notification-card .icon-box{width:2.75rem;height:2.75rem}
+  .notification-action{padding-inline:.85rem!important}
+}

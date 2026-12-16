@@ -25,14 +25,22 @@
 <div class="step" data-step-dot="3"><span class="dot">3</span>الموعد والدفع</div>
 <div class="step" data-step-dot="4"><span class="dot">4</span>المراجعة</div>
 </div></div>
-<form id="booking-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/service-requests" data-method="POST" data-success="تم إنشاء طلب الصيانة بنجاح" data-redirect-template="payment.html?id={id}">
+<form id="booking-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/service-requests" data-method="POST" data-success="تم إنشاء طلب الصيانة بنجاح" data-redirect-template="tracking.html?id={id}">
 <input type="hidden" name="serviceId">
 <section data-booking-step="1"><h2 class="font-bold text-xl text-slate-900 mb-6">1) الخدمة ووصف العطل</h2>
 <div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="category">نوع الخدمة</label><select class="input" id="category" name="category" required><option value="">اختر...</option><option value="سباكة">سباكة</option><option value="كهرباء">كهرباء</option><option value="تكييف">تكييف</option><option value="نجارة">نجارة</option><option value="أجهزة منزلية">أجهزة منزلية</option><option value="دهانات">دهانات</option><option value="تنظيف">تنظيف</option></select></div>
 <div><label class="label" for="preferredTimeNote">ملاحظة للفني (اختياري)</label><input class="input" id="preferredTimeNote" name="preferredTimeNote" type="text" placeholder="اكتب أي ملاحظة مهمة عن العطل أو الوصول" aria-label="اكتب أي ملاحظة مهمة عن العطل أو الوصول"></div>
 </div>
-<div class="mt-6"><label class="label" for="description">وصف العطل</label><textarea class="input" id="description" name="description" rows="4" placeholder="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟" required aria-label="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟"></textarea></div>
+<fieldset class="mt-6"><legend class="label">طريقة إرسال الطلب</legend><div class="grid md:grid-cols-2 gap-4">
+<label class="card p-5 flex gap-4 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="requestType" value="public" class="w-5 h-5 mt-1 accent-blue-600" checked><span><b class="block text-slate-900">طلب عام لأقرب الفنيين</b><span class="hint block mt-1">يصل لأقرب الفنيين المناسبين لتخصصك ومنطقتك، ويرسل كل فني عرضًا بسعره وموعد وصوله لتقبل أو ترفض.</span></span></label>
+<label class="card p-5 flex gap-4 cursor-pointer has-[:checked]:!border-blue-600 has-[:checked]:bg-blue-50"><input type="radio" name="requestType" value="direct" class="w-5 h-5 mt-1 accent-blue-600"><span><b class="block text-slate-900">طلب مباشر لفني محدد</b><span class="hint block mt-1">يصل للفني الذي تختاره فقط، ويستطيع قبول الطلب أو رفضه.</span></span></label>
+</div><div id="direct-technician-panel" class="hidden mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-5">
+<label class="label" for="directTechnicianId">الفني المحدد</label>
+<select class="input" id="directTechnicianId" name="directTechnicianId"><option value="">اختر فنيًا مناسبًا...</option></select>
+<p id="direct-technician-hint" class="hint mt-2">اختر نوع الخدمة أولًا لعرض الفنيين المناسبين، أو غيّر الفني في أي وقت قبل الإرسال.</p>
+<div class="flex flex-wrap gap-2 mt-4"><a class="btn btn-outline" href="technicians.html">تصفح الفنيين</a><button type="button" id="clear-direct-technician" class="btn btn-outline">إلغاء الاختيار والعودة للطلب العام</button></div>
+</div></fieldset><div class="mt-6"><label class="label" for="description">وصف العطل</label><textarea class="input" id="description" name="description" rows="4" placeholder="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟" required aria-label="اشرح المشكلة بالتفصيل: ماذا يحدث؟ ومنذ متى؟"></textarea></div>
 <div class="mt-6"><label class="label" for="photo">صورة العطل (اختياري)</label><input class="input" id="photo" name="photo" type="file" accept="image/*" data-image-preview="#photo-preview"><img id="photo-preview" class="hidden mt-3 w-full max-w-sm aspect-[4/3] object-cover rounded-2xl border border-slate-200" alt="معاينة صورة العطل"></div></section>
 <section data-booking-step="2" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">2) موقع الخدمة</h2>
 <div class="grid md:grid-cols-2 gap-6">
@@ -41,7 +49,7 @@
 <div><label class="label" for="address">العنوان التفصيلي</label><input class="input" id="address" name="address" type="text" placeholder="الشارع، العمارة، الدور، الشقة" required aria-label="الشارع، العمارة، الدور، الشقة"></div>
 
 </div>
-<a class="btn btn-outline mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="location.html">فتح صفحة تحديد الموقع</a></section>
+<a id="booking-location-link" class="btn btn-outline mt-6 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" href="location.html?return=booking">فتح صفحة تحديد الموقع</a><p class="hint mt-3">بعد تأكيد الموقع ستكمل مباشرة إلى الخطوة 3: الموعد والدفع، دون فقدان بياناتك.</p></section>
 <section data-booking-step="3" class="hidden"><h2 class="font-bold text-xl text-slate-900 mb-6">3) الموعد وطريقة الدفع</h2>
 <div class="grid md:grid-cols-2 gap-6">
 <div><label class="label" for="date">تاريخ الموعد</label><input class="input" id="date" name="date" type="date" required></div>

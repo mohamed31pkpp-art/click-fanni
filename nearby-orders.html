@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>الطلبات القريبة | كليك فني Click Fanni</title>
+<title>طلبات الفني | كليك فني Click Fanni</title>
 <meta name="description" content="منصة كليك فني لخدمات الصيانة المنزلية">
 <link rel="icon" data-logo-favicon href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,9 +18,12 @@
 </head>
 <body data-page="nearby-orders.html" class="bg-slate-50 text-slate-900 antialiased">
 <div id="site-header"></div>
-<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-map-pin-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">الطلبات القريبة</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">كل الطلبات القريبة المناسبة لتخصصك ومناطق عملك، مع البحث والفلترة والترتيب.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
+<main id="main-content"><section class="hero-wave text-white"><div class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 py-10 sm:py-12"><div class="flex flex-wrap items-center justify-between gap-6"><div><span class="badge badge-orange"><i class="ri-map-pin-line text-slate-500" aria-hidden="true"></i>  كليك فني Click Fanni</span><h1 class="text-3xl md:text-5xl font-bold mt-4">طلبات الفني</h1><p class="text-blue-100 text-lg leading-relaxed mt-2 max-w-2xl">الطلبات المباشرة الموجهة إليك منفصلة عن الطلبات العامة القريبة التي ترسل عليها عرضًا.</p></div></div></div></section><section class="container-x max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pb-4 ">
 <div data-nearby-availability class="mb-6"></div>
-<div class="card p-5 sm:p-6"><div class="flex flex-wrap items-center justify-between gap-4 mb-6"><h2 class="font-bold text-xl text-slate-900">كل الطلبات القريبة المناسبة لك</h2><b data-nearby-count class="text-brand-700"></b></div>
+<div class="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="نوع طلبات الفني">
+<a id="direct-orders-tab" class="tab-btn" role="tab" href="nearby-orders.html?scope=direct">طلبات مباشرة لي <span data-direct-count></span></a>
+<a id="nearby-orders-tab" class="tab-btn" role="tab" href="nearby-orders.html?scope=nearby">طلبات قريبة عامة <span data-nearby-tab-count></span></a>
+</div><div class="card p-5 sm:p-6"><div class="flex flex-wrap items-center justify-between gap-4 mb-6"><h2 id="technician-orders-title" class="font-bold text-xl text-slate-900">طلبات مباشرة لي</h2><b data-nearby-count class="text-brand-700"></b></div>
 <div class="grid md:grid-cols-2 lg:grid-cols-5 gap-4">
 <input id="nearby-search" name="orderQuery" class="input" type="search" placeholder="ابحث في الطلبات..." aria-label="ابحث في الطلبات..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
 <select id="nearby-category" class="input" aria-label="نوع الخدمة"><option value="">كل الخدمات</option><option value="سباكة">سباكة</option><option value="كهرباء">كهرباء</option><option value="تكييف">تكييف</option><option value="نجارة">نجارة</option><option value="أجهزة منزلية">أجهزة منزلية</option><option value="دهانات">دهانات</option><option value="تنظيف">تنظيف</option></select>

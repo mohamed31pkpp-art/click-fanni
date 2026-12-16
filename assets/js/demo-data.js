@@ -136,8 +136,11 @@
     return {
       id: data.id,
       customerId: data.customerId,
+      requestType: data.requestType || (data.technicianId ? 'direct' : 'public'),
+      directTechnicianId: data.directTechnicianId || ((data.requestType === 'direct' || (!data.requestType && data.technicianId)) ? data.technicianId : null),
       technicianId: data.technicianId || null,
       TechnicianId: data.technicianId || null,
+      acceptedOfferId: data.acceptedOfferId || null,
       serviceId: data.serviceId || '',
       service: data.service || service.name || data.category,
       category: data.category || service.category,
@@ -186,11 +189,12 @@
       version: DB_VERSION,
       instanceId: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2),
       createdAt: nowIso(),
-      sequences: {user: 100, order: 2000, notification: 5000, message: 7000, complaint: 8000, transaction: 9007, payment: 10000, review: 11000, contact: 12000, withdrawal: 13001, reschedule: 14000},
+      sequences: {user: 100, order: 2000, offer: 3000, notification: 5000, message: 7000, complaint: 8000, transaction: 9007, payment: 10000, review: 11000, contact: 12000, withdrawal: 13001, reschedule: 14000},
       sessions: {},
       users: [],
       services: [],
       orders: [],
+      offers: [],
       notifications: [],
       messages: [],
       complaints: [],
@@ -253,7 +257,14 @@
       seedOrder(db, {id: 1014, customerId: 4, technicianId: null, serviceId: 106, desc: 'التكييف يعمل دون تبريد كافٍ.', locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 9', date: dateOffset(3), time: '12:00', paymentMethod: 'instapay', status: 'pending', distance: 3.8, customerRating: 4.7, createdAt: isoOffsetHours(-4)}),
       seedOrder(db, {id: 1015, customerId: 5, technicianId: 13, serviceId: 109, desc: 'الغسالة تتوقف قبل دورة العصر.', locationId: 'gedila', address: 'جديلة، عمارة تجريبية 5', date: dateOffset(1), time: '15:00', paymentMethod: 'cash', status: 'accepted', createdAt: isoOffsetHours(-12)}),
       seedOrder(db, {id: 1016, customerId: 1, technicianId: 14, serviceId: 112, desc: 'رطوبة وشروخ بسيطة في حائط غرفة النوم.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(4), time: '10:00', paymentMethod: 'cash', status: 'pending', createdAt: isoOffsetHours(-6)}),
-      seedOrder(db, {id: 1017, customerId: 1, technicianId: 15, serviceId: 114, desc: 'تنظيف شقة بعد دهان غرفتين.', locationId: 'upper-mashaya', address: 'المشاية العلوية، عمارة تجريبية 8', date: dateOffset(-4), time: '09:00', status: 'rejected', createdAt: isoOffsetHours(-100)})
+      seedOrder(db, {id: 1017, customerId: 1, technicianId: 15, serviceId: 114, desc: 'تنظيف شقة بعد دهان غرفتين.', locationId: 'upper-mashaya', address: 'المشاية العلوية، عمارة تجريبية 8', date: dateOffset(-4), time: '09:00', status: 'rejected', createdAt: isoOffsetHours(-100)}),
+      seedOrder(db, {id: 1018, customerId: 1, technicianId: null, requestType: 'public', serviceId: 101, desc: 'تسريب واضح من وصلة الغسالة وأحتاج فني سباكة قريبًا.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(1), time: '11:00', paymentMethod: 'cash', status: 'pending', distance: 1.8, createdAt: isoOffsetHours(-0.75)}),
+      seedOrder(db, {id: 1019, customerId: 6, technicianId: 2, requestType: 'direct', serviceId: 102, desc: 'انسداد صرف المطبخ، وأطلب الفني مباشرة لخبرته السابقة.', locationId: 'ahmed-maher', address: 'أحمد ماهر، عمارة تجريبية 6', date: dateOffset(2), time: '15:00', paymentMethod: 'instapay', status: 'pending', distance: 3.1, customerRating: 4.6, createdAt: isoOffsetHours(-0.4)})
+    ];
+    db.offers = [
+      {id: 3001, orderId: 1018, technicianId: 16, price: 320, arrivalDate: dateOffset(1), arrivalTime: '12:00', etaMinutes: 60, message: 'أستطيع الحضور في الموعد وفحص الوصلة واستبدالها عند الحاجة.', status: 'pending', createdAt: isoOffsetHours(-0.5), updatedAt: isoOffsetHours(-0.5), decidedAt: ''},
+      {id: 3002, orderId: 1018, technicianId: 2, price: 300, arrivalDate: dateOffset(1), arrivalTime: '11:00', etaMinutes: 45, message: 'قريب منك وسأفحص التسريب وأختبر التشغيل بعد الإصلاح.', status: 'pending', createdAt: isoOffsetHours(-0.35), updatedAt: isoOffsetHours(-0.35), decidedAt: ''},
+      {id: 3003, orderId: 1004, technicianId: 15, price: 760, arrivalDate: dateOffset(2), arrivalTime: '10:00', etaMinutes: 90, message: 'تنظيف عميق للغرف والمطبخ والحمامات مع مواد التنظيف.', status: 'pending', createdAt: isoOffsetHours(-1.5), updatedAt: isoOffsetHours(-1.5), decidedAt: ''}
     ];
 
     function addNotification(id, userId, type, title, body, icon, read, hoursAgo, orderId) {
@@ -263,7 +274,9 @@
     addNotification(5002, 1, 'order', 'الفني في الطريق', 'الفني في الطريق إليك الآن، ويمكنك متابعة حالة الطلب.', 'ri-tools-line', false, 2, 1002);
     addNotification(5003, 1, 'order', 'اكتملت الصيانة', 'اكتملت الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', false, 26, 1003);
     addNotification(5004, 1, 'support', 'تم استلام شكواك', 'استلم فريق الدعم شكواك وسيتابع معك قريبًا.', 'ri-customer-service-2-line', true, 50, 1005);
-    addNotification(5005, 2, 'order', 'طلب جديد بانتظار القبول', 'يوجد طلب صيانة جديد قريب منك بانتظار القبول.', 'ri-notification-3-line', false, 1, 1007);
+    addNotification(5005, 2, 'direct', 'طلب مباشر جديد لك', 'وصلك طلب مباشر جديد بانتظار قبولك أو رفضك.', 'ri-user-received-line', false, 1, 1007);
+    addNotification(5009, 1, 'offer', 'وصلك عرض جديد', 'أرسل فني قريب عرضًا على طلبك العام. راجع السعر وموعد الوصول ثم اقبل أو ارفض.', 'ri-price-tag-3-line', false, 0.35, 1018);
+    addNotification(5010, 2, 'nearby', 'طلب عام قريب منك', 'يوجد طلب عام مناسب لتخصصك ومنطقتك، ويمكنك إرسال عرض للعميل.', 'ri-map-pin-line', false, 0.5, 1008);
     addNotification(5006, 2, 'order', 'موعد قادم', 'لديك موعد صيانة قادم، راجع جدول المواعيد للتفاصيل.', 'ri-calendar-line', false, 3, 1001);
     addNotification(5007, 2, 'order', 'تقييم جديد', 'حصلت على تقييم جديد من أحد العملاء.', 'ri-star-line', true, 48, 1012);
     addNotification(5008, 10, 'order', 'طلب كهرباء جديد', 'يوجد طلب كهرباء جديد بانتظار القبول.', 'ri-flashlight-line', false, 0.25, 1009);
@@ -326,8 +339,20 @@
     db.sequences = db.sequences || {};
     if (!db.sequences.withdrawal) { db.sequences.withdrawal = 13000; changed = true; }
     if (!db.sequences.reschedule) { db.sequences.reschedule = 14000; changed = true; }
+    if (!db.sequences.offer) { db.sequences.offer = 3000; changed = true; }
     if (!Array.isArray(db.rescheduleRequests)) { db.rescheduleRequests = []; changed = true; }
+    if (!Array.isArray(db.offers)) { db.offers = []; changed = true; }
     (db.orders || []).forEach(function (order) {
+      if (!order.requestType) {
+        order.requestType = order.technicianId ? 'direct' : 'public';
+        changed = true;
+      }
+      if (order.directTechnicianId === undefined) {
+        order.directTechnicianId = order.requestType === 'direct' ? (order.technicianId || null) : null;
+        changed = true;
+      }
+      if (order.acceptedOfferId === undefined) { order.acceptedOfferId = null; changed = true; }
+      if (!Array.isArray(order.rejectedBy)) { order.rejectedBy = []; changed = true; }
       if (order.status === ['in', 'progress'].join('_')) { order.status = 'on_the_way'; changed = true; }
       if (['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1 && !order.acceptedAt) {
         order.acceptedAt = order.updatedAt || order.createdAt || nowIso(); changed = true;
@@ -553,11 +578,14 @@
     result.activeOrders = active;
     var financials = technicianFinancials(db, user);
 var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, order); }).length;
+    var directPending = db.orders.filter(function (order) { return isDirectOrder(user, order); }).length;
     var completedInDemo = db.orders.filter(function (order) {
       return String(order.technicianId) === String(user.id) && order.status === 'completed';
     }).length;
     result.stats = {
       nearbyOrders: nearby,
+      directOrders: directPending,
+      publicNearbyOrders: nearby,
       activeOrders: active,
       completedOrders: Math.max(numberValue(user.jobs), completedInDemo),
       cancelledOrders: db.orders.filter(function (order) { return String(order.technicianId) === String(user.id) && order.status === 'cancelled'; }).length,
@@ -584,13 +612,39 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     result.totalEarnings = financials.totalEarnings;
     return result;
   }
+  function isDirectOrder(technician, order) {
+    return order.status === 'pending' && order.requestType === 'direct' &&
+      String(order.directTechnicianId || order.technicianId) === String(technician.id);
+  }
+  function publicDistance(db, technician, order) {
+    return distanceFor(order.locationId, technician);
+  }
   function isNearbyOrder(db, technician, order) {
-    if (order.status !== 'pending') return false;
-    if ((order.rejectedBy || []).indexOf(technician.id) !== -1) return false;
-    if (order.technicianId) return String(order.technicianId) === String(technician.id);
+    if (order.status !== 'pending' || order.requestType !== 'public' || order.technicianId) return false;
+    if ((order.rejectedBy || []).map(String).indexOf(String(technician.id)) !== -1) return false;
     if (order.category !== technician.specialization) return false;
     var areas = technician.serviceAreaIds || [];
-    return areas.indexOf(order.locationId) !== -1 || order.locationId === technician.locationId;
+    var distance = publicDistance(db, technician, order);
+    var radius = numberValue(technician.radiusKm, 15);
+    return areas.indexOf(order.locationId) !== -1 || order.locationId === technician.locationId || distance <= radius;
+  }
+  function eligibleTechnicians(db, order) {
+    return db.users.filter(function (user) {
+      return user.role === 'Technician' && (user.available || user.isAvailable) && isNearbyOrder(db, user, order);
+    }).sort(function (a, b) {
+      return publicDistance(db, a, order) - publicDistance(db, b, order) || numberValue(b.rating) - numberValue(a.rating);
+    });
+  }
+  function offerView(db, offer, order) {
+    var technician = findUser(db, offer.technicianId);
+    var result = clone(offer);
+    result.technicianName = technician ? technician.fullName : '';
+    result.technicianRating = technician ? technician.rating : '';
+    result.technicianReviews = technician ? technician.reviews : '';
+    result.technicianSpecialization = technician ? technician.specialization : '';
+    result.distance = technician && order ? publicDistance(db, technician, order) : '';
+    result.statusAr = {pending: 'بانتظار قرارك', accepted: 'تم قبول العرض', rejected: 'تم رفض العرض', withdrawn: 'سحب الفني العرض', closed: 'أُغلق العرض'}[offer.status] || offer.status;
+    return result;
   }
   function complaintView(db, complaint) {
     var view = clone(complaint);
@@ -606,7 +660,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     return view;
   }
 
-  function orderView(db, order) {
+  function orderView(db, order, viewer) {
     var result = clone(order);
     var customer = findUser(db, order.customerId);
     var technician = findUser(db, order.technicianId);
@@ -615,7 +669,16 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     result.technician = technician ? technician.fullName : '';
     result.technicianName = result.technician;
     result.technicianPhone = technician ? technician.phone : '';
-    result.customerPhone = customer ? customer.phone : '';
+    var isCustomerOwner = viewer && viewer.role === 'Customer' && String(order.customerId) === String(viewer.id);
+    var isAssignedTechnician = viewer && viewer.role === 'Technician' &&
+      String(order.technicianId) === String(viewer.id) && ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1;
+    if (viewer && viewer.role === 'Technician' && !isAssignedTechnician) {
+      result.address = '';
+      result.detailedAddress = '';
+    }
+    result.customerPhone = isAssignedTechnician ? (customer ? customer.phone : '') : '';
+    result.technicianPhone = isCustomerOwner && order.technicianId && ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1
+      ? (technician ? technician.phone : '') : (viewer && viewer.role === 'Technician' ? result.technicianPhone : '');
     result.customerRating = customer ? customer.customerRating : order.rating;
     result.TechnicianId = order.technicianId || null;
     result.title = order.service;
@@ -633,6 +696,21 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     result.netEarnings = breakdown.netEarnings;
     result.review = review ? clone(review) : null;
     result.price = order.total;
+    var offers = (db.offers || []).filter(function (offer) { return String(offer.orderId) === String(order.id); });
+    result.offersCount = offers.filter(function (offer) { return offer.status === 'pending'; }).length;
+    if (isCustomerOwner) {
+      result.offers = offers.slice().sort(function (a, b) {
+        return String(b.createdAt).localeCompare(String(a.createdAt));
+      }).map(function (offer) { return offerView(db, offer, order); });
+    } else if (viewer && viewer.role === 'Technician') {
+      var own = offers.filter(function (offer) { return String(offer.technicianId) === String(viewer.id); })
+        .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })[0];
+      result.myOffer = own ? offerView(db, own, order) : null;
+      result.offers = result.myOffer ? [result.myOffer] : [];
+      result.distance = publicDistance(db, viewer, order);
+    } else {
+      result.offers = [];
+    }
     return result;
   }
   function notify(db, userId, type, title, body, icon, orderId) {
@@ -1054,8 +1132,13 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (CATEGORIES.indexOf(category) === -1) fail('اختر نوع خدمة صحيحًا.', 400);
     var technicianId = data.TechnicianId;
     if (technicianId === '' || technicianId === undefined) technicianId = null;
+    var requestType = text(data.requestType || (technicianId ? 'direct' : 'public')).toLowerCase();
+    if (['public', 'direct'].indexOf(requestType) === -1) fail('اختر نوع الطلب: عام لأقرب الفنيين أو مباشر لفني محدد.', 400);
+    if (requestType === 'public') technicianId = null;
+    if (requestType === 'direct' && !technicianId) fail('اختر الفني الذي سيصله الطلب المباشر.', 400);
     var technician = technicianId ? findUser(db, technicianId) : null;
     if (technicianId && (!technician || technician.role !== 'Technician')) fail('الفني المختار غير متاح حاليًا.', 404);
+    if (technician && technician.specialization !== category) fail('الفني المختار لا يقدم نوع الخدمة المحدد. اختر فنيًا مناسبًا أو انشر الطلب عامًا.', 400);
     if (!text(data.description)) fail('اكتب وصف العطل أو الخدمة المطلوبة.', 400);
     validateLocationId(data.locationId);
     if (!text(data.address)) fail('أدخل العنوان التفصيلي.', 400);
@@ -1064,8 +1147,10 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (PAYMENT_METHODS.indexOf(paymentMethod) === -1) fail('اختر طريقة دفع صحيحة.', 400);
     var servicePrice = service ? service.basePrice : (technician ? technician.basePrice : 300);
     var order = {
-      id: nextId(db, 'order'), customerId: customer.id,
+      id: nextId(db, 'order'), customerId: customer.id, requestType: requestType,
+      directTechnicianId: technician ? technician.id : null,
       technicianId: technician ? technician.id : null, TechnicianId: technician ? technician.id : null,
+      acceptedOfferId: null,
       serviceId: service ? service.id : '', service: service ? service.name : category,
       category: category, desc: text(data.description), description: text(data.description),
       preferredTimeNote: text(data.preferredTimeNote),
@@ -1083,18 +1168,19 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       createdAt: nowIso(), acceptedAt: '', onTheWayAt: '', completedAt: '', cancelledAt: '', cancellationReason: '', cancelledFromStatus: '', updatedAt: nowIso()
     };
     db.orders.push(order);
-    notify(db, customer.id, 'order', 'تم إرسال الطلب', 'تم إرسال الطلب وسيظهر للفنيين المناسبين لقبوله.', 'ri-file-list-3-line', order.id);
+    notify(db, customer.id, 'order', 'تم إرسال الطلب',
+      technician ? 'تم إرسال طلبك المباشر إلى الفني المختار بانتظار قبوله أو رفضه.' :
+        'تم نشر طلبك العام لأقرب الفنيين المناسبين، وستصلك عروضهم لتختار منها.',
+      'ri-file-list-3-line', order.id);
     if (technician) {
-      notify(db, technician.id, 'order', 'طلب جديد بانتظار القبول', 'وصلك طلب صيانة جديد بانتظار القبول.', 'ri-notification-3-line', order.id);
+      notify(db, technician.id, 'direct', 'طلب مباشر جديد لك', 'وصلك طلب مباشر جديد بانتظار قبولك أو رفضك.', 'ri-user-received-line', order.id);
     } else {
-      db.users.filter(function (user) {
-        return user.role === 'Technician' && (user.specialization === category || user.id === 2);
-      }).forEach(function (user) {
-        notify(db, user.id, 'order', 'طلب جديد قريب منك', 'يوجد طلب صيانة جديد بانتظار القبول.', 'ri-map-pin-line', order.id);
+      eligibleTechnicians(db, order).slice(0, 10).forEach(function (user) {
+        notify(db, user.id, 'nearby', 'طلب عام قريب منك', 'يوجد طلب عام مناسب لتخصصك ومنطقتك، ويمكنك إرسال عرض للعميل.', 'ri-map-pin-line', order.id);
       });
     }
     saveDb(db);
-    return orderView(db, order);
+    return orderView(db, order, customer);
   }
   function accessibleOrder(db, user, id) {
     var order = db.orders.find(function (item) { return String(item.id) === String(id); });
@@ -1102,8 +1188,11 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     var allowed = false;
     if (user.role === 'Customer') allowed = String(order.customerId) === String(user.id);
     if (user.role === 'Technician') {
-      allowed = String(order.technicianId) === String(user.id) ||
-        (order.status === 'pending' && (!order.technicianId || String(order.technicianId) === String(user.id)));
+      allowed = String(order.technicianId) === String(user.id) || isDirectOrder(user, order) ||
+        isNearbyOrder(db, user, order) ||
+        (db.offers || []).some(function (offer) {
+          return String(offer.orderId) === String(order.id) && String(offer.technicianId) === String(user.id);
+        });
     }
     if (!allowed) fail('لا يمكنك عرض هذا الطلب من حسابك الحالي.', 403);
     return order;
@@ -1122,12 +1211,19 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       order.status = 'cancelled';
       order.cancelledAt = nowIso();
       order.cancellationReason = text(data && (data.cancellationReason || data.reason));
+      (db.offers || []).forEach(function (offer) {
+        if (String(offer.orderId) === String(order.id) && offer.status === 'pending') {
+          offer.status = 'closed'; offer.updatedAt = nowIso(); offer.decidedAt = nowIso();
+          notify(db, offer.technicianId, 'offer', 'أُلغي الطلب العام', 'ألغى العميل الطلب العام وأُغلق عرضك.', 'ri-close-circle-line', order.id);
+        }
+      });
       notify(db, order.technicianId, 'order', 'الطلب ملغي', 'الطلب ملغي من العميل.', 'ri-close-circle-line', order.id);
       notify(db, order.customerId, 'order', 'الطلب ملغي', 'الطلب ملغي، وتوقفت متابعة مراحله عند آخر مرحلة وصل إليها.', 'ri-close-circle-line', order.id);
     } else if (user.role === 'Technician') {
       if (status === 'accepted') {
         if (order.status !== 'pending') fail('هذا الطلب لم يعد متاحًا للقبول.', 409);
-        if (order.technicianId && String(order.technicianId) !== String(user.id)) fail('هذا الطلب موجه لفني آخر.', 403);
+        if (order.requestType === 'public') fail('الطلب العام لا يُقبل مباشرة. أرسل عرضًا وسيختار العميل العرض المناسب.', 409);
+        if (!isDirectOrder(user, order)) fail('هذا الطلب المباشر موجه لفني آخر.', 403);
         if (!(user.available || user.isAvailable)) fail('فعّل استقبال الطلبات أولًا قبل قبول طلب جديد.', 409);
         order.technicianId = user.id;
         order.TechnicianId = user.id;
@@ -1138,15 +1234,20 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       } else if (status === 'rejected') {
         if (order.status !== 'pending') fail('لا يمكن رفض الطلب في حالته الحالية.', 409);
         order.rejectionReason = text(data && (data.rejectionReason || data.reason));
-        if (order.technicianId && String(order.technicianId) === String(user.id)) {
+        if (isDirectOrder(user, order)) {
           order.status = 'rejected';
           notify(db, order.customerId, 'order', 'تعذر قبول طلبك',
             'اعتذر الفني عن تنفيذ الطلب' + (order.rejectionReason ? ': ' + order.rejectionReason : '') + '، ويمكنك اختيار فني آخر.',
             'ri-close-circle-line', order.id);
-        } else if (!order.technicianId) {
+        } else if (order.requestType === 'public' && isNearbyOrder(db, user, order)) {
           order.rejectedBy = order.rejectedBy || [];
-          if (order.rejectedBy.indexOf(user.id) === -1) order.rejectedBy.push(user.id);
-          notify(db, user.id, 'order', 'تم رفض الطلب من قائمتك', 'أخفي الطلب العام من قائمتك دون إلغائه على العميل.', 'ri-close-circle-line', order.id);
+          if (order.rejectedBy.map(String).indexOf(String(user.id)) === -1) order.rejectedBy.push(user.id);
+          (db.offers || []).forEach(function (offer) {
+            if (String(offer.orderId) === String(order.id) && String(offer.technicianId) === String(user.id) && offer.status === 'pending') {
+              offer.status = 'withdrawn'; offer.updatedAt = nowIso(); offer.decidedAt = nowIso();
+            }
+          });
+          notify(db, user.id, 'nearby', 'تم إخفاء الطلب العام', 'أخفي الطلب العام من قائمتك دون إلغائه على العميل.', 'ri-close-circle-line', order.id);
         } else fail('هذا الطلب موجه لفني آخر.', 403);
       } else if (status === 'on_the_way') {
         if (String(order.technicianId) !== String(user.id)) fail('اقبل الطلب أولًا قبل بدء التحرك.', 409);
@@ -1165,7 +1266,142 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     }
     order.updatedAt = nowIso();
     saveDb(db);
-    return orderView(db, order);
+    return orderView(db, order, user);
+  }
+  function createOrUpdateOffer(db, technician, order, data) {
+    if (order.requestType !== 'public' || order.status !== 'pending' || order.technicianId) {
+      fail('إرسال العروض متاح للطلبات العامة التي لم تُسند بعد فقط.', 409);
+    }
+    if (!isNearbyOrder(db, technician, order)) fail('هذا الطلب العام غير مناسب لتخصصك أو خارج نطاق عملك.', 403);
+    if (!(technician.available || technician.isAvailable)) fail('فعّل استقبال الطلبات أولًا قبل إرسال عرض.', 409);
+    var price = Math.round(numberValue(data.price, 0));
+    if (!price || price <= 0) fail('أدخل سعرًا صحيحًا للعرض.', 400);
+    var arrivalDate = text(data.arrivalDate || data.date || order.date);
+    var arrivalTime = text(data.arrivalTime || data.time || order.time);
+    var arrival = new Date(arrivalDate + 'T' + arrivalTime + ':00');
+    if (!arrivalDate || !arrivalTime || !isFinite(arrival.getTime())) fail('اختر تاريخ ووقت وصول صحيحين للعرض.', 400);
+    if (arrival.getTime() <= Date.now()) fail('لا يمكن اختيار موعد وصول في الماضي.', 400);
+    var etaMinutes = Math.max(0, Math.round(numberValue(data.etaMinutes, 0)));
+    db.offers = db.offers || [];
+    var existing = db.offers.filter(function (offer) {
+      return String(offer.orderId) === String(order.id) && String(offer.technicianId) === String(technician.id);
+    }).sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })[0];
+    if (existing && existing.status === 'rejected') fail('رفض العميل عرضك السابق على هذا الطلب.', 409);
+    var offer = existing && ['pending', 'withdrawn'].indexOf(existing.status) !== -1 ? existing : {
+      id: nextId(db, 'offer'), orderId: order.id, technicianId: technician.id, createdAt: nowIso()
+    };
+    var isNew = offer !== existing || existing.status === 'withdrawn';
+    offer.price = price;
+    offer.arrivalDate = arrivalDate;
+    offer.arrivalTime = arrivalTime;
+    offer.etaMinutes = etaMinutes;
+    offer.message = text(data.message).slice(0, 500);
+    offer.status = 'pending';
+    offer.updatedAt = nowIso();
+    offer.decidedAt = '';
+    if (offer !== existing) db.offers.push(offer);
+    order.updatedAt = nowIso();
+    notify(db, order.customerId, 'offer', isNew ? 'وصلك عرض جديد' : 'تم تحديث عرض فني',
+      'أرسل ' + technician.fullName + ' عرضًا بسعر ' + price + ' ج.م وموعد وصول ' + arrivalDate + ' ' + arrivalTime + '. راجع العرض ثم اقبل أو ارفض.',
+      'ri-price-tag-3-line', order.id);
+    saveDb(db);
+    var result = offerView(db, offer, order);
+    result.order = orderView(db, order, technician);
+    result.message = isNew ? 'تم إرسال عرضك إلى العميل' : 'تم تحديث عرضك';
+    return result;
+  }
+  function decideOffer(db, user, order, offerId, data) {
+    var offer = (db.offers || []).find(function (item) {
+      return String(item.id) === String(offerId) && String(item.orderId) === String(order.id);
+    });
+    if (!offer) fail('العرض غير موجود أو لم يعد متاحًا.', 404);
+    var decision = text(data.decision || data.action || data.status).toLowerCase();
+    if (decision === 'withdraw') {
+      if (user.role !== 'Technician' || String(offer.technicianId) !== String(user.id)) fail('صاحب العرض فقط يستطيع سحبه.', 403);
+      if (offer.status !== 'pending') fail('لا يمكن سحب العرض في حالته الحالية.', 409);
+      offer.status = 'withdrawn';
+      offer.updatedAt = nowIso(); offer.decidedAt = nowIso(); order.updatedAt = nowIso();
+      notify(db, order.customerId, 'offer', 'سحب فني عرضه', 'سحب أحد الفنيين عرضه على طلبك العام، وما زال الطلب متاحًا لبقية الفنيين.', 'ri-price-tag-3-line', order.id);
+      saveDb(db);
+      var withdrawn = offerView(db, offer, order);
+      withdrawn.order = orderView(db, order, user);
+      withdrawn.message = 'تم سحب عرضك';
+      return withdrawn;
+    }
+    if (user.role !== 'Customer' || String(order.customerId) !== String(user.id)) fail('قرار قبول أو رفض العرض متاح لصاحب الطلب فقط.', 403);
+    if (order.requestType !== 'public' || order.status !== 'pending' || order.technicianId) {
+      fail('هذا الطلب لم يعد متاحًا لقبول العروض.', 409);
+    }
+    if (offer.status !== 'pending') fail('تم البت في هذا العرض بالفعل.', 409);
+    if (decision === 'reject' || decision === 'rejected') {
+      offer.status = 'rejected'; offer.updatedAt = nowIso(); offer.decidedAt = nowIso(); order.updatedAt = nowIso();
+      notify(db, offer.technicianId, 'offer', 'تم رفض عرضك', 'رفض العميل عرضك، وما زال طلبه العام متاحًا لبقية الفنيين المناسبين.', 'ri-close-circle-line', order.id);
+      saveDb(db);
+      var rejected = offerView(db, offer, order);
+      rejected.order = orderView(db, order, user);
+      rejected.message = 'تم رفض العرض وما زال الطلب عامًا';
+      return rejected;
+    }
+    if (decision !== 'accept' && decision !== 'accepted') fail('اختر قبول العرض أو رفضه.', 400);
+    var technician = findUser(db, offer.technicianId);
+    if (!technician || technician.role !== 'Technician') fail('الفني صاحب العرض غير متاح حاليًا.', 404);
+    if (!(technician.available || technician.isAvailable)) fail('الفني صاحب العرض غير متاح حاليًا. اختر عرضًا آخر أو انتظر عروضًا جديدة.', 409);
+    if (new Date(offer.arrivalDate + 'T' + offer.arrivalTime + ':00').getTime() <= Date.now()) {
+      fail('موعد وصول هذا العرض أصبح في الماضي. اطلب عرضًا محدثًا أو اختر عرضًا آخر.', 409);
+    }
+    offer.status = 'accepted'; offer.updatedAt = nowIso(); offer.decidedAt = nowIso();
+    (db.offers || []).forEach(function (item) {
+      if (String(item.orderId) === String(order.id) && String(item.id) !== String(offer.id) && item.status === 'pending') {
+        item.status = 'closed'; item.updatedAt = nowIso(); item.decidedAt = nowIso();
+        notify(db, item.technicianId, 'offer', 'أُغلق الطلب العام', 'اختار العميل عرض فني آخر وأُغلق هذا الطلب العام.', 'ri-checkbox-circle-line', order.id);
+      }
+    });
+    order.technicianId = technician.id;
+    order.TechnicianId = technician.id;
+    order.acceptedOfferId = offer.id;
+    order.status = 'accepted';
+    order.acceptedAt = nowIso();
+    order.servicePrice = offer.price;
+    order.extraCost = 0;
+    order.extraDesc = '';
+    order.total = offer.price;
+    order.minPrice = offer.price;
+    order.maxPrice = offer.price;
+    order.date = offer.arrivalDate;
+    order.time = offer.arrivalTime;
+    order.distance = publicDistance(db, technician, order);
+    order.updatedAt = nowIso();
+    notify(db, technician.id, 'offer', 'تم قبول عرضك', 'قبل العميل عرضك وأصبح الطلب مسندًا إليك. راجع الموعد وتفاصيل الطلب.', 'ri-checkbox-circle-line', order.id);
+    notify(db, order.customerId, 'order', 'تم قبول العرض', 'تم إسناد الطلب إلى ' + technician.fullName + ' بسعر العرض المتفق عليه.', 'ri-checkbox-circle-line', order.id);
+    saveDb(db);
+    var accepted = offerView(db, offer, order);
+    accepted.order = orderView(db, order, user);
+    accepted.message = 'تم قبول العرض وإسناد الطلب إلى الفني';
+    return accepted;
+  }
+  function republishPublic(db, customer, order) {
+    if (String(order.customerId) !== String(customer.id)) fail('إعادة نشر الطلب متاحة لصاحبه فقط.', 403);
+    if (order.requestType !== 'direct' || order.status !== 'rejected') {
+      fail('يمكن إعادة نشر الطلب عامًا بعد رفض الفني المباشر فقط.', 409);
+    }
+    order.requestType = 'public';
+    order.directTechnicianId = null;
+    order.technicianId = null;
+    order.TechnicianId = null;
+    order.acceptedOfferId = null;
+    order.status = 'pending';
+    order.rejectedBy = [];
+    order.rejectionReason = '';
+    order.createdAt = nowIso();
+    order.updatedAt = nowIso();
+    eligibleTechnicians(db, order).slice(0, 10).forEach(function (user) {
+      notify(db, user.id, 'nearby', 'طلب عام قريب منك', 'يوجد طلب عام مناسب لتخصصك ومنطقتك، ويمكنك إرسال عرض للعميل.', 'ri-map-pin-line', order.id);
+    });
+    notify(db, customer.id, 'order', 'أُعيد نشر الطلب عامًا', 'أصبح طلبك متاحًا لأقرب الفنيين المناسبين وستصلك عروضهم.', 'ri-map-pin-line', order.id);
+    saveDb(db);
+    var result = orderView(db, order, customer);
+    result.message = 'تمت إعادة نشر الطلب عامًا لأقرب الفنيين';
+    return result;
   }
 
   function rescheduleConflict(db, order, date, time) {
@@ -1217,7 +1453,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     }
     saveDb(db);
     var result = clone(request);
-    result.order = orderView(db, order);
+    result.order = orderView(db, order, user);
     result.message = direct ? 'تمت إعادة جدولة الموعد بنجاح' : 'تم إرسال طلب إعادة جدولة الموعد وبانتظار موافقة الطرف الآخر';
     return result;
   }
@@ -1263,7 +1499,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     });
     saveDb(db);
     var result = clone(request);
-    result.order = orderView(db, order);
+    result.order = orderView(db, order, user);
     result.message = titles[request.status];
     return result;
   }
@@ -1428,21 +1664,25 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       var orders;
       if (listUser.role === 'Customer') {
         orders = db.orders.filter(function (order) { return String(order.customerId) === String(listUser.id); });
-      } else if (query.get('scope') === 'nearby') {
-orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, order); });
+      } else if (query.get('scope') === 'nearby' || query.get('scope') === 'public') {
+        orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, order); })
+          .sort(function (a, b) { return publicDistance(db, listUser, a) - publicDistance(db, listUser, b); });
+        return orders.map(function (order) { return orderView(db, order, listUser); });
+      } else if (query.get('scope') === 'direct') {
+        orders = db.orders.filter(function (order) { return isDirectOrder(listUser, order); });
       } else {
         orders = db.orders.filter(function (order) { return String(order.technicianId) === String(listUser.id); });
       }
       return orders.slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })
-        .map(function (order) { return orderView(db, order); });
+        .map(function (order) { return orderView(db, order, listUser); });
     }
     if (segments[0] === 'service-requests' && segments[1]) {
       var orderUser = requireUser(db);
       var order = accessibleOrder(db, orderUser, segments[1]);
-      if (method === 'GET' && segments.length === 2) return orderView(db, order);
+      if (method === 'GET' && segments.length === 2) return orderView(db, order, orderUser);
       if (method === 'PATCH' && segments.length === 2) return updateOrderStatus(db, orderUser, order, data.status, data);
       if (method === 'GET' && segments[2] === 'invoice') {
-        var invoiceOrder = orderView(db, order);
+        var invoiceOrder = orderView(db, order, orderUser);
         return {
           id: order.id, order: invoiceOrder, service: order.service,
           paymentMethod: order.paymentMethod, paymentStatus: order.paymentStatus,
@@ -1459,7 +1699,12 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
           rejected: 'تعذر قبول هذا الطلب، ويمكنك إنشاء طلب جديد أو اختيار فني آخر.',
           cancelled: 'الطلب ملغي، وتوقفت متابعة مراحله عند آخر مرحلة وصل إليها.'
         };
-        var trackingOrder = orderView(db, order);
+        var trackingOrder = orderView(db, order, orderUser);
+        if (order.status === 'pending') {
+          messages.pending = order.requestType === 'direct'
+            ? 'تم إرسال طلبك المباشر إلى الفني المختار بانتظار قبوله أو رفضه.'
+            : 'طلبك العام متاح لأقرب الفنيين المناسبين، وستصلك عروضهم لتختار منها.';
+        }
         return {
           id: order.id, status: order.status, statusAr: STATUS_AR[order.status],
           message: messages[order.status] || '', technicianName: trackingOrder.technicianName, technicianPhone: trackingOrder.technicianPhone,
@@ -1467,6 +1712,15 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
           cancelledAt: order.cancelledAt || '', cancellationReason: order.cancellationReason || '', cancelledFromStatus: order.cancelledFromStatus || '',
           updatedAt: order.updatedAt, order: trackingOrder
         };
+      }
+      if (method === 'POST' && segments[2] === 'offers' && segments.length === 3) {
+        return createOrUpdateOffer(db, requireRole(db, 'Technician'), order, data);
+      }
+      if (method === 'PATCH' && segments[2] === 'offers' && segments[3]) {
+        return decideOffer(db, orderUser, order, segments[3], data);
+      }
+      if (method === 'POST' && segments[2] === 'republish-public') {
+        return republishPublic(db, requireRole(db, 'Customer'), order);
       }
       if (method === 'POST' && segments[2] === 'confirm') {
         if (orderUser.role !== 'Customer' || String(order.customerId) !== String(orderUser.id)) {
@@ -1477,7 +1731,7 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
         order.updatedAt = nowIso();
         notify(db, order.technicianId, 'order', 'أكد العميل إتمام الطلب', 'أكد العميل إتمام طلب الصيانة بنجاح.', 'ri-check-double-line', order.id);
         saveDb(db);
-        return orderView(db, order);
+        return orderView(db, order, orderUser);
       }
       if (method === 'POST' && segments[2] === 'reschedule' && segments.length === 3) {
         return createReschedule(db, orderUser, order, data);
@@ -1517,7 +1771,7 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
           notify(db, order.customerId, 'order', 'اكتملت الصيانة', 'اكتملت الصيانة ويمكنك تأكيد الإتمام وتقييم الفني.', 'ri-check-double-line', order.id);
         }
         saveDb(db);
-        return orderView(db, order);
+        return orderView(db, order, orderUser);
       }
     }
 
@@ -1525,6 +1779,12 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
       var paymentCustomer = requireRole(db, 'Customer');
       var paymentOrder = accessibleOrder(db, paymentCustomer, data.orderId);
       if (String(paymentOrder.customerId) !== String(paymentCustomer.id)) fail('لا يمكنك دفع هذا الطلب من حسابك.', 403);
+      if (['accepted', 'on_the_way', 'completed'].indexOf(paymentOrder.status) === -1) {
+        fail(paymentOrder.requestType === 'public'
+          ? 'اقبل عرض فني أولًا حتى يثبت السعر النهائي قبل الدفع.'
+          : 'انتظر قبول الفني للطلب المباشر قبل الدفع.', 409);
+      }
+      if (paymentOrder.paymentStatus === 'paid') fail('تم دفع هذا الطلب بالفعل.', 409);
       if (PAYMENT_METHODS.indexOf(data.paymentMethod) === -1) fail('اختر طريقة دفع صحيحة.', 400);
       var paymentAccount = text(data.walletPhone || data.paymentAccount);
       if (WALLET_METHODS.indexOf(data.paymentMethod) !== -1 && !/^01[0-9]{9}$/.test(digits(paymentAccount))) {
@@ -1684,7 +1944,7 @@ orders = db.orders.filter(function (order) { return isNearbyOrder(db, listUser, 
           ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1;
       }).slice().sort(function (a, b) { return String(a.date + a.time).localeCompare(String(b.date + b.time)); })
         .map(function (order) {
-          var view = orderView(db, order);
+          var view = orderView(db, order, appointmentTech);
           view.orderId = order.id;
           return view;
         });

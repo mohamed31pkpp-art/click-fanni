@@ -26,7 +26,7 @@
 </div>
 <div data-summary="technician-home"></div>
 <nav class="grid grid-cols-2 lg:grid-cols-4 gap-6" aria-label="روابط الفني">
-<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="nearby-orders.html"><span class="icon-box mx-auto"><i class="ri-map-pin-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الطلبات القريبة</b></a>
+<a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="nearby-orders.html"><span class="icon-box mx-auto"><i class="ri-map-pin-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">طلباتي المباشرة والقريبة</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="schedule.html"><span class="icon-box mx-auto"><i class="ri-calendar-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">جدول المواعيد</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="orders-history.html"><span class="icon-box mx-auto"><i class="ri-history-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الطلبات السابقة</b></a>
 <a class="card p-5 text-center hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 ease-out" href="technician-earnings.html"><span class="icon-box mx-auto"><i class="ri-wallet-3-line text-brand-600" aria-hidden="true"></i></span><b class="block mt-3 text-slate-900">الأرباح</b></a>
@@ -42,8 +42,7 @@
 <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="appointments"></div></section>
 <section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">أرباحك</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="technician-earnings.html">تفاصيل الأرباح</a></div>
 <div data-summary="earnings"></div></section>
-<section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">الطلبات القريبة</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="nearby-orders.html">عرض الكل</a></div>
-<div data-nearby-availability class="mb-6"></div><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="nearby-orders"></div></section>
+<section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">طلبات مباشرة لي</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="nearby-orders.html?scope=direct">عرض الكل</a></div><p class="muted mb-4">طلبات اختارك العميل فيها بنفسه، وتستطيع قبولها أو رفضها.</p><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="direct-orders"></div></section><section><div class="flex items-end justify-between gap-6 mb-6"><h2 class="section-title">طلبات قريبة عامة</h2><a class="font-bold text-brand-700 transition-all duration-200 ease-out" href="nearby-orders.html?scope=nearby">عرض الكل</a></div><p class="muted mb-4">طلبات عامة مناسبة لتخصصك ومنطقتك. أرسل عرضك بسعرك وموعد وصولك، والعميل يقبل أو يرفض.</p><div data-nearby-availability class="mb-6"></div><div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6" data-render="nearby-orders" data-limit="3"></div></section>
 </div></section></main>
 <div id="site-footer"></div>
 <div id="bottom-nav"></div>
