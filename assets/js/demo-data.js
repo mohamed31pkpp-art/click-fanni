@@ -187,9 +187,10 @@
   function createSeed() {
     var db = {
       version: DB_VERSION,
+      dispatchExamplesVersion: 1,
       instanceId: 'demo-' + Date.now() + '-' + Math.random().toString(16).slice(2),
       createdAt: nowIso(),
-      sequences: {user: 100, order: 2000, offer: 3000, notification: 5000, message: 7000, complaint: 8000, transaction: 9007, payment: 10000, review: 11000, contact: 12000, withdrawal: 13001, reschedule: 14000},
+      sequences: {user: 100, order: 2000, offer: 3003, notification: 5011, message: 7000, complaint: 8000, transaction: 9007, payment: 10000, review: 11000, contact: 12000, withdrawal: 13001, reschedule: 14000},
       sessions: {},
       users: [],
       services: [],
@@ -261,11 +262,20 @@
       seedOrder(db, {id: 1018, customerId: 1, technicianId: null, requestType: 'public', serviceId: 101, desc: 'تسريب واضح من وصلة الغسالة وأحتاج فني سباكة قريبًا.', locationId: 'university-district', address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', date: dateOffset(1), time: '11:00', paymentMethod: 'cash', status: 'pending', distance: 1.8, createdAt: isoOffsetHours(-0.75)}),
       seedOrder(db, {id: 1019, customerId: 6, technicianId: 2, requestType: 'direct', serviceId: 102, desc: 'انسداد صرف المطبخ، وأطلب الفني مباشرة لخبرته السابقة.', locationId: 'ahmed-maher', address: 'أحمد ماهر، عمارة تجريبية 6', date: dateOffset(2), time: '15:00', paymentMethod: 'instapay', status: 'pending', distance: 3.1, customerRating: 4.6, createdAt: isoOffsetHours(-0.4)})
     ];
+    db.orders.forEach(function (order) {
+      if (order.id === 1007) order.demoExampleKey = 'dispatch-direct-existing-v1';
+      if (order.id === 1018) order.demoExampleKey = 'dispatch-public-offers-v1';
+      if (order.id === 1019) order.demoExampleKey = 'dispatch-direct-new-v1';
+    });
     db.offers = [
       {id: 3001, orderId: 1018, technicianId: 16, price: 320, arrivalDate: dateOffset(1), arrivalTime: '12:00', etaMinutes: 60, message: 'أستطيع الحضور في الموعد وفحص الوصلة واستبدالها عند الحاجة.', status: 'pending', createdAt: isoOffsetHours(-0.5), updatedAt: isoOffsetHours(-0.5), decidedAt: ''},
       {id: 3002, orderId: 1018, technicianId: 2, price: 300, arrivalDate: dateOffset(1), arrivalTime: '11:00', etaMinutes: 45, message: 'قريب منك وسأفحص التسريب وأختبر التشغيل بعد الإصلاح.', status: 'pending', createdAt: isoOffsetHours(-0.35), updatedAt: isoOffsetHours(-0.35), decidedAt: ''},
       {id: 3003, orderId: 1004, technicianId: 15, price: 760, arrivalDate: dateOffset(2), arrivalTime: '10:00', etaMinutes: 90, message: 'تنظيف عميق للغرف والمطبخ والحمامات مع مواد التنظيف.', status: 'pending', createdAt: isoOffsetHours(-1.5), updatedAt: isoOffsetHours(-1.5), decidedAt: ''}
     ];
+    db.offers.forEach(function (offer) {
+      if (offer.id === 3001) offer.demoExampleKey = 'dispatch-public-offer-other-v1';
+      if (offer.id === 3002) offer.demoExampleKey = 'dispatch-public-offer-demo-v1';
+    });
 
     function addNotification(id, userId, type, title, body, icon, read, hoursAgo, orderId) {
       db.notifications.push({id: id, userId: userId, type: type, title: title, body: body, icon: icon, read: read, createdAt: isoOffsetHours(-hoursAgo), time: isoOffsetHours(-hoursAgo), orderId: orderId || null});
@@ -280,6 +290,14 @@
     addNotification(5006, 2, 'order', 'موعد قادم', 'لديك موعد صيانة قادم، راجع جدول المواعيد للتفاصيل.', 'ri-calendar-line', false, 3, 1001);
     addNotification(5007, 2, 'order', 'تقييم جديد', 'حصلت على تقييم جديد من أحد العملاء.', 'ri-star-line', true, 48, 1012);
     addNotification(5008, 10, 'order', 'طلب كهرباء جديد', 'يوجد طلب كهرباء جديد بانتظار القبول.', 'ri-flashlight-line', false, 0.25, 1009);
+    addNotification(5011, 2, 'direct', 'طلب مباشر جديد لك', 'اختارك عميل مباشرة لطلب صيانة جديد، ويمكنك قبوله أو رفضه.', 'ri-user-received-line', false, 0.4, 1019);
+
+    db.notifications.forEach(function (notification) {
+      if (notification.id === 5005) notification.demoExampleKey = 'dispatch-direct-existing-notification-v1';
+      if (notification.id === 5009) notification.demoExampleKey = 'dispatch-public-offer-notification-v1';
+      if (notification.id === 5010) notification.demoExampleKey = 'dispatch-public-nearby-notification-v1';
+      if (notification.id === 5011) notification.demoExampleKey = 'dispatch-direct-new-notification-v1';
+    });
 
     function addMessage(id, orderId, customerId, technicianId, senderId, senderRole, body, hoursAgo) {
       db.messages.push({id: id, orderId: orderId, customerId: customerId, technicianId: technicianId, senderId: senderId, senderRole: senderRole, body: body, text: body, createdAt: isoOffsetHours(-hoursAgo)});
@@ -334,6 +352,191 @@
       bankName: '', bankAccount: '', accountHolderName: user.fullName || user.name || ''
     };
   }
+
+  function uniqueDemoId(db, collection, sequenceKey, preferredId) {
+    var items = Array.isArray(db[collection]) ? db[collection] : [];
+    var used = {};
+    var maxId = 0;
+    items.forEach(function (item) {
+      used[String(item.id)] = true;
+      maxId = Math.max(maxId, numberValue(item.id));
+    });
+    db.sequences = db.sequences || {};
+    if (numberValue(db.sequences[sequenceKey]) < maxId) db.sequences[sequenceKey] = maxId;
+    var id = preferredId && !used[String(preferredId)] ? preferredId : nextId(db, sequenceKey);
+    while (used[String(id)]) id = nextId(db, sequenceKey);
+    if (numberValue(db.sequences[sequenceKey]) < id) db.sequences[sequenceKey] = id;
+    return id;
+  }
+  function ensureDispatchExamples(db) {
+    if (numberValue(db.dispatchExamplesVersion) >= 1) return false;
+    db.users = Array.isArray(db.users) ? db.users : [];
+    db.services = Array.isArray(db.services) ? db.services : [];
+    db.orders = Array.isArray(db.orders) ? db.orders : [];
+    db.offers = Array.isArray(db.offers) ? db.offers : [];
+    db.notifications = Array.isArray(db.notifications) ? db.notifications : [];
+
+    function userByEmail(email) {
+      return db.users.find(function (user) { return lower(user.email) === lower(email); }) || null;
+    }
+    function ensureUser(preferredId, data) {
+      var existing = userByEmail(data.email);
+      if (existing) return existing;
+      data.id = uniqueDemoId(db, 'users', 'user', preferredId);
+      var user = seedUser(data);
+      db.users.push(user);
+      return user;
+    }
+    function ensureService(preferredId, name, desc, icon, basePrice, rating, duration, ordersCount, locationId, includes) {
+      var existing = db.services.find(function (service) {
+        return String(service.id) === String(preferredId) && service.category === 'سباكة';
+      }) || db.services.find(function (service) { return service.name === name; });
+      if (existing) return existing;
+      var service = seedService(uniqueDemoId(db, 'services', 'service', preferredId), name, 'سباكة', desc, icon,
+        basePrice, rating, duration, ordersCount, locationId, includes);
+      db.services.push(service);
+      return service;
+    }
+    function ensureNotification(key, preferredId, userId, type, title, body, icon, orderId) {
+      var existing = db.notifications.find(function (notification) {
+        return notification.demoExampleKey === key ||
+          (String(notification.userId) === String(userId) && notification.type === type &&
+            notification.title === title &&
+            (String(notification.orderId) === String(orderId) || type === 'nearby'));
+      });
+      if (existing) return existing;
+      var createdAt = nowIso();
+      var notification = {
+        id: uniqueDemoId(db, 'notifications', 'notification', preferredId), userId: userId, type: type,
+        title: title, body: body, icon: icon, read: false, createdAt: createdAt, time: createdAt,
+        orderId: orderId, demoExampleKey: key
+      };
+      db.notifications.push(notification);
+      return notification;
+    }
+
+    var customer = ensureUser(1, {role: 'Customer', fullName: 'عميل العرض التجريبي', email: ACCOUNTS.customer.email,
+      phone: '01000000001', locationId: 'university-district',
+      address: 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني', customerRating: 4.9});
+    var technician = ensureUser(2, {role: 'Technician', fullName: 'فني العرض التجريبي', email: ACCOUNTS.technician.email,
+      phone: '01000000002', locationId: 'university-district', address: 'حي الجامعة، المنصورة',
+      nationalId: '00000000000002', specialization: 'سباكة', experience: 8,
+      skills: 'إصلاح التسريبات وتسليك الصرف وتركيب الخلاطات والسخانات.',
+      desc: 'فني سباكة بخبرة عملية في إصلاح التسريبات وتسليك الصرف وتركيب الخلاطات.',
+      serviceAreaIds: ['university-district', 'upper-mashaya', 'lower-mashaya', 'al-gomhoria-street', 'al-galaa',
+        'ahmed-maher', 'samia-al-gamal', 'sandub', 'new-toriel', 'gedila', 'talkha'],
+      radiusKm: 18, basePrice: 250, price: 250, rating: 4.9, reviews: 86, jobs: 128,
+      verified: true, available: true, isAvailable: true, distance: 1.8, workHours: 640,
+      historicalEarnings: 84500, acceptanceRate: 94, idCardImageName: 'demo-id-card.jpg'});
+    var otherTechnician = userByEmail('islam.plumbing@clickfanni.demo') || db.users.find(function (user) {
+      return user.role === 'Technician' && String(user.id) !== String(technician.id) &&
+        user.specialization === 'سباكة' && (user.available || user.isAvailable);
+    }) || ensureUser(16, {role: 'Technician', fullName: 'إسلام فتحي', email: 'islam.plumbing@clickfanni.demo',
+      phone: '01000000016', locationId: 'talkha', address: 'طلخا، الدقهلية', nationalId: '00000000000016',
+      specialization: 'سباكة', experience: 4, skills: 'تركيب الأدوات الصحية وإصلاح التسريبات وتسليك الصرف.',
+      desc: 'فني سباكة لتركيب الأدوات الصحية وإصلاح التسريبات.',
+      serviceAreaIds: ['talkha', 'university-district', 'sandub', 'nabaroh', 'mahalla-damana'],
+      radiusKm: 20, basePrice: 230, price: 230, rating: 4.7, reviews: 39, jobs: 72,
+      verified: true, available: true, isAvailable: true, distance: 6.1, workHours: 410,
+      historicalEarnings: 43800, acceptanceRate: 91, idCardImageName: 'demo-id-card.jpg'});
+    var directCustomer = userByEmail('sara.customer@clickfanni.demo') || ensureUser(3, {
+      role: 'Customer', fullName: 'سارة محمود', email: 'sara.customer@clickfanni.demo', phone: '01000000003',
+      locationId: 'new-toriel', address: 'توريل الجديدة، عمارة تجريبية 3', customerRating: 4.8});
+    var newDirectCustomer = userByEmail('omar.customer@clickfanni.demo') || ensureUser(6, {
+      role: 'Customer', fullName: 'عمر فاروق', email: 'omar.customer@clickfanni.demo', phone: '01000000006',
+      locationId: 'ahmed-maher', address: 'أحمد ماهر، عمارة تجريبية 6', customerRating: 4.6});
+    var leakService = ensureService(101, 'إصلاح تسريب المياه',
+      'فحص مصدر التسريب وإصلاح الوصلات والخلاطات مع اختبار نهائي.', 'ri-drop-line', 300, 4.9,
+      '60–90 دقيقة', 420, 'university-district', ['فحص التسريب', 'إصلاح الوصلات', 'اختبار المياه']);
+    var drainService = ensureService(102, 'تسليك صرف الحمام والمطبخ',
+      'تسليك الانسداد وتنظيف الصرف وفحص الروائح والتسريبات.', 'ri-water-flash-line', 350, 4.8,
+      '45–75 دقيقة', 365, 'new-toriel', ['تسليك الصرف', 'تنظيف البالوعات', 'فحص التسريب']);
+
+    var publicOrder = db.orders.find(function (order) {
+      return order.demoExampleKey === 'dispatch-public-offers-v1' ||
+        (String(order.id) === '1018' && String(order.customerId) === String(customer.id) &&
+          order.requestType === 'public' && order.category === 'سباكة');
+    });
+    if (!publicOrder) {
+      publicOrder = seedOrder(db, {
+        id: uniqueDemoId(db, 'orders', 'order', 1018), customerId: customer.id, technicianId: null,
+        requestType: 'public', serviceId: leakService.id,
+        desc: 'تسريب واضح من وصلة الغسالة وأحتاج فني سباكة قريبًا.',
+        locationId: 'university-district', address: customer.address || 'شارع الجمهورية، عمارة تجريبية 1، الدور الثاني',
+        date: dateOffset(1), time: '11:00', paymentMethod: 'cash', status: 'pending', distance: 1.8,
+        customerRating: customer.customerRating || 4.9, createdAt: isoOffsetHours(-0.75)
+      });
+      publicOrder.demoExampleKey = 'dispatch-public-offers-v1';
+      db.orders.push(publicOrder);
+    }
+
+    var publicOffers = db.offers.filter(function (offer) {
+      return String(offer.orderId) === String(publicOrder.id);
+    });
+    function ensureOffer(key, preferredId, offerTechnician, price, arrivalTime, etaMinutes, message, hoursAgo) {
+      var existing = publicOffers.find(function (offer) {
+        return offer.demoExampleKey === key || String(offer.technicianId) === String(offerTechnician.id);
+      });
+      if (existing) return existing;
+      var offer = {
+        id: uniqueDemoId(db, 'offers', 'offer', preferredId), orderId: publicOrder.id,
+        technicianId: offerTechnician.id, price: price, arrivalDate: publicOrder.date || dateOffset(1),
+        arrivalTime: arrivalTime, etaMinutes: etaMinutes, message: message, status: 'pending',
+        createdAt: isoOffsetHours(-hoursAgo), updatedAt: isoOffsetHours(-hoursAgo), decidedAt: '',
+        demoExampleKey: key
+      };
+      db.offers.push(offer);
+      publicOffers.push(offer);
+      return offer;
+    }
+    ensureOffer('dispatch-public-offer-other-v1', 3001, otherTechnician, 320, '12:00', 60,
+      'أستطيع الحضور في الموعد وفحص الوصلة واستبدالها عند الحاجة.', 0.5);
+    ensureOffer('dispatch-public-offer-demo-v1', 3002, technician, 300, '11:00', 45,
+      'قريب منك وسأفحص التسريب وأختبر التشغيل بعد الإصلاح.', 0.35);
+
+    function ensureDirectOrder(key, preferredId, orderCustomer, service, desc, locationId, address, days, time,
+        paymentMethod, distance, hoursAgo) {
+      var existing = db.orders.find(function (order) {
+        return order.demoExampleKey === key ||
+          (String(order.id) === String(preferredId) && String(order.customerId) === String(orderCustomer.id) &&
+            String(order.directTechnicianId || order.technicianId) === String(technician.id) &&
+            order.category === 'سباكة');
+      });
+      if (existing) return existing;
+      var order = seedOrder(db, {
+        id: uniqueDemoId(db, 'orders', 'order', preferredId), customerId: orderCustomer.id,
+        technicianId: technician.id, requestType: 'direct', serviceId: service.id, desc: desc,
+        locationId: locationId, address: address, date: dateOffset(days), time: time,
+        paymentMethod: paymentMethod, status: 'pending', distance: distance,
+        customerRating: orderCustomer.customerRating || 4.8, createdAt: isoOffsetHours(-hoursAgo)
+      });
+      order.demoExampleKey = key;
+      db.orders.push(order);
+      return order;
+    }
+    var existingDirect = ensureDirectOrder('dispatch-direct-existing-v1', 1007, directCustomer, leakService,
+      'تسريب من وصلة السخان في الحمام.', 'new-toriel', directCustomer.address || 'توريل الجديدة، عمارة تجريبية 3',
+      1, '14:00', 'cash', 3.4, 1);
+    var newDirect = ensureDirectOrder('dispatch-direct-new-v1', 1019, newDirectCustomer, drainService,
+      'انسداد صرف المطبخ، وأطلب الفني مباشرة لخبرته السابقة.', 'ahmed-maher',
+      newDirectCustomer.address || 'أحمد ماهر، عمارة تجريبية 6', 2, '15:00', 'instapay', 3.1, 0.4);
+
+    ensureNotification('dispatch-direct-existing-notification-v1', 5005, technician.id, 'direct',
+      'طلب مباشر جديد لك', 'وصلك طلب مباشر جديد بانتظار قبولك أو رفضك.',
+      'ri-user-received-line', existingDirect.id);
+    ensureNotification('dispatch-public-offer-notification-v1', 5009, customer.id, 'offer',
+      'وصلك عرض جديد', 'أرسل فني قريب عرضًا على طلبك العام. راجع السعر وموعد الوصول ثم اقبل أو ارفض.',
+      'ri-price-tag-3-line', publicOrder.id);
+    ensureNotification('dispatch-public-nearby-notification-v1', 5010, technician.id, 'nearby',
+      'طلب عام قريب منك', 'يوجد طلب عام مناسب لتخصصك ومنطقتك، ويمكنك إرسال عرض للعميل.',
+      'ri-map-pin-line', publicOrder.id);
+    ensureNotification('dispatch-direct-new-notification-v1', 5011, technician.id, 'direct',
+      'طلب مباشر جديد لك', 'اختارك عميل مباشرة لطلب صيانة جديد، ويمكنك قبوله أو رفضه.',
+      'ri-user-received-line', newDirect.id);
+
+    db.dispatchExamplesVersion = 1;
+    return true;
+  }
   function migrateDb(db) {
     var changed = false;
     db.sequences = db.sequences || {};
@@ -342,6 +545,7 @@
     if (!db.sequences.offer) { db.sequences.offer = 3000; changed = true; }
     if (!Array.isArray(db.rescheduleRequests)) { db.rescheduleRequests = []; changed = true; }
     if (!Array.isArray(db.offers)) { db.offers = []; changed = true; }
+    if (ensureDispatchExamples(db)) changed = true;
     (db.orders || []).forEach(function (order) {
       if (!order.requestType) {
         order.requestType = order.technicianId ? 'direct' : 'public';
@@ -380,7 +584,10 @@
         }
       });
     });
-    [['transaction', db.transactions], ['withdrawal', db.withdrawals]].forEach(function (pair) {
+    [['user', db.users], ['order', db.orders], ['offer', db.offers], ['notification', db.notifications],
+      ['message', db.messages], ['complaint', db.complaints], ['transaction', db.transactions],
+      ['payment', db.payments], ['review', db.reviews], ['contact', db.contacts],
+      ['withdrawal', db.withdrawals], ['reschedule', db.rescheduleRequests], ['service', db.services]].forEach(function (pair) {
       var maxId = (pair[1] || []).reduce(function (max, item) {
         return Math.max(max, numberValue(item.id));
       }, 0);
@@ -635,7 +842,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       return publicDistance(db, a, order) - publicDistance(db, b, order) || numberValue(b.rating) - numberValue(a.rating);
     });
   }
-  function offerView(db, offer, order) {
+  function offerView(db, offer, order, viewer) {
     var technician = findUser(db, offer.technicianId);
     var result = clone(offer);
     result.technicianName = technician ? technician.fullName : '';
@@ -643,7 +850,11 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     result.technicianReviews = technician ? technician.reviews : '';
     result.technicianSpecialization = technician ? technician.specialization : '';
     result.distance = technician && order ? publicDistance(db, technician, order) : '';
-    result.statusAr = {pending: 'بانتظار قرارك', accepted: 'تم قبول العرض', rejected: 'تم رفض العرض', withdrawn: 'سحب الفني العرض', closed: 'أُغلق العرض'}[offer.status] || offer.status;
+    var customerView = viewer && viewer.role === 'Customer';
+    result.statusAr = customerView
+      ? {pending: 'بانتظار قرارك', accepted: 'تم قبول العرض', rejected: 'رفضت العرض', withdrawn: 'سحب الفني العرض', closed: 'أُغلق العرض'}[offer.status]
+      : {pending: 'بانتظار قرار العميل', accepted: 'قبل العميل عرضك', rejected: 'رفض العميل عرضك', withdrawn: 'سحبت عرضك', closed: 'اختار العميل عرضًا آخر'}[offer.status];
+    result.statusAr = result.statusAr || offer.status;
     return result;
   }
   function complaintView(db, complaint) {
@@ -701,11 +912,11 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (isCustomerOwner) {
       result.offers = offers.slice().sort(function (a, b) {
         return String(b.createdAt).localeCompare(String(a.createdAt));
-      }).map(function (offer) { return offerView(db, offer, order); });
+      }).map(function (offer) { return offerView(db, offer, order, viewer); });
     } else if (viewer && viewer.role === 'Technician') {
       var own = offers.filter(function (offer) { return String(offer.technicianId) === String(viewer.id); })
         .sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })[0];
-      result.myOffer = own ? offerView(db, own, order) : null;
+      result.myOffer = own ? offerView(db, own, order, viewer) : null;
       result.offers = result.myOffer ? [result.myOffer] : [];
       result.distance = publicDistance(db, viewer, order);
     } else {
@@ -1305,7 +1516,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       'أرسل ' + technician.fullName + ' عرضًا بسعر ' + price + ' ج.م وموعد وصول ' + arrivalDate + ' ' + arrivalTime + '. راجع العرض ثم اقبل أو ارفض.',
       'ri-price-tag-3-line', order.id);
     saveDb(db);
-    var result = offerView(db, offer, order);
+    var result = offerView(db, offer, order, technician);
     result.order = orderView(db, order, technician);
     result.message = isNew ? 'تم إرسال عرضك إلى العميل' : 'تم تحديث عرضك';
     return result;
@@ -1323,7 +1534,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       offer.updatedAt = nowIso(); offer.decidedAt = nowIso(); order.updatedAt = nowIso();
       notify(db, order.customerId, 'offer', 'سحب فني عرضه', 'سحب أحد الفنيين عرضه على طلبك العام، وما زال الطلب متاحًا لبقية الفنيين.', 'ri-price-tag-3-line', order.id);
       saveDb(db);
-      var withdrawn = offerView(db, offer, order);
+      var withdrawn = offerView(db, offer, order, user);
       withdrawn.order = orderView(db, order, user);
       withdrawn.message = 'تم سحب عرضك';
       return withdrawn;
@@ -1337,7 +1548,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       offer.status = 'rejected'; offer.updatedAt = nowIso(); offer.decidedAt = nowIso(); order.updatedAt = nowIso();
       notify(db, offer.technicianId, 'offer', 'تم رفض عرضك', 'رفض العميل عرضك، وما زال طلبه العام متاحًا لبقية الفنيين المناسبين.', 'ri-close-circle-line', order.id);
       saveDb(db);
-      var rejected = offerView(db, offer, order);
+      var rejected = offerView(db, offer, order, user);
       rejected.order = orderView(db, order, user);
       rejected.message = 'تم رفض العرض وما زال الطلب عامًا';
       return rejected;
@@ -1374,7 +1585,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     notify(db, technician.id, 'offer', 'تم قبول عرضك', 'قبل العميل عرضك وأصبح الطلب مسندًا إليك. راجع الموعد وتفاصيل الطلب.', 'ri-checkbox-circle-line', order.id);
     notify(db, order.customerId, 'order', 'تم قبول العرض', 'تم إسناد الطلب إلى ' + technician.fullName + ' بسعر العرض المتفق عليه.', 'ri-checkbox-circle-line', order.id);
     saveDb(db);
-    var accepted = offerView(db, offer, order);
+    var accepted = offerView(db, offer, order, user);
     accepted.order = orderView(db, order, user);
     accepted.message = 'تم قبول العرض وإسناد الطلب إلى الفني';
     return accepted;

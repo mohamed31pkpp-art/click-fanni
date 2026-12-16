@@ -223,6 +223,15 @@
     return el('span', {className: 'badge ' + (order.requestType === 'direct' ? 'badge-orange' : ''),
       text: t(order.requestType === 'direct' ? 'طلب مباشر لك' : 'طلب عام قريب')});
   }
+
+  function offerStatusLabel(offer, clientView) {
+    var labels = clientView
+      ? {pending: 'بانتظار قرارك', accepted: 'تم قبول العرض', rejected: 'رفضت العرض',
+          withdrawn: 'سحب الفني العرض', closed: 'أُغلق العرض'}
+      : {pending: 'بانتظار قرار العميل', accepted: 'قبل العميل عرضك', rejected: 'رفض العميل عرضك',
+          withdrawn: 'سحبت عرضك', closed: 'اختار العميل عرضًا آخر'};
+    return t(labels[offer.status] || offer.statusAr || offer.status || '');
+  }
   function offerSummary(offer, clientView) {
     if (!offer) return null;
     return el('div', {className: 'mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-4'}, [
@@ -230,7 +239,7 @@
       el('p', {className: 'muted mt-1', text: t('موعد الوصول') + ': ' + (offer.arrivalDate || '') + ' ' + (offer.arrivalTime || '') +
         (offer.etaMinutes ? ' · ' + t('وقت الوصول التقريبي') + ' ' + offer.etaMinutes + ' ' + t('دقيقة') : '')}),
       offer.message ? el('p', {className: 'muted mt-1', text: offer.message}) : null,
-      el('span', {className: 'badge mt-2', text: t(offer.statusAr || offer.status || '')})
+      el('span', {className: 'badge mt-2', text: offerStatusLabel(offer, clientView)})
     ]);
   }
   function nearbyCard(order) {
@@ -938,7 +947,7 @@
                 hasValue(offer.distance) ? t('على بعد') + ' ' + offer.distance + ' ' + t('كم') : ''].filter(Boolean).join(' · ')})
             ]),
             el('span', {className: 'badge ' + (offer.status === 'accepted' ? 'badge-green' : offer.status === 'rejected' ? 'badge-red' : ''),
-              text: t(offer.statusAr || offer.status)})
+              text: offerStatusLabel(offer, true)})
           ]),
           el('b', {className: 'block text-2xl text-brand-700 mt-4', text: window.UI.money(offer.price)}),
           el('p', {className: 'muted mt-2', text: t('موعد الوصول') + ': ' + (offer.arrivalDate || '') + ' ' + (offer.arrivalTime || '') +
