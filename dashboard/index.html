@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة الإدارة | كليك فني Click Fanni</title>
+<meta name="description" content="لوحة إدارة منصة كليك فني لخدمات الصيانة المنزلية">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/admin-auth.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/dashboard.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="dashboard" class="bg-slate-50 text-slate-900 antialiased">
+<div class="dash-shell">
+  <div id="dash-overlay" class="dash-overlay" aria-hidden="true"></div>
+  <aside id="dash-sidebar" class="dash-sidebar" aria-label="قائمة لوحة الإدارة">
+    <div class="dash-brand">
+      <div class="flex items-center gap-3">
+        <img data-logo-image src="data:," class="w-14 h-14 aspect-square rounded-2xl object-cover shrink-0" alt="شعار كليك فني">
+        <div class="min-w-0">
+          <b class="block text-xl text-white leading-tight">كليك فني</b>
+          <span class="block text-sm font-bold text-blue-200">Click Fanni</span>
+          <span class="block text-xs font-bold text-orange-300 mt-1">صلح بيتك بضغطة</span>
+        </div>
+      </div>
+      <span class="badge badge-orange mt-4"><i class="ri-dashboard-3-line" aria-hidden="true"></i> لوحة الإدارة</span>
+    </div>
+    <nav id="dash-nav" class="dash-nav" aria-label="أقسام لوحة الإدارة"></nav>
+    <div class="dash-admin-card">
+      <div class="flex items-center gap-3">
+        <span class="icon-box shrink-0"><i class="ri-admin-line" aria-hidden="true"></i></span>
+        <div class="min-w-0">
+          <b id="admin-name" class="block text-white truncate">مدير كليك فني</b>
+          <span id="admin-email" class="block text-xs text-blue-200 truncate" dir="ltr"></span>
+        </div>
+      </div>
+      <button id="logout-btn" type="button" class="btn btn-outline w-full mt-4 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]">
+        <i class="ri-logout-box-r-line" aria-hidden="true"></i> تسجيل الخروج
+      </button>
+    </div>
+  </aside>
+  <div class="dash-main">
+    <header class="dash-topbar">
+      <div class="flex items-center gap-3 px-4 sm:px-6 py-3">
+        <button id="menu-btn" type="button" class="icon-btn lg:hidden" aria-label="فتح القائمة" aria-expanded="false" aria-controls="dash-sidebar">
+          <i class="ri-menu-line" aria-hidden="true"></i>
+        </button>
+        <div class="min-w-0 flex-1">
+          <h1 id="section-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-tight truncate">نظرة عامة</h1>
+          <p id="section-subtitle" class="text-sm text-slate-500 truncate">متابعة المنصة والطلبات والمدفوعات من مكان واحد</p>
+        </div>
+        <form id="global-search-form" class="hidden md:flex items-center gap-2" role="search">
+          <label class="sr-only" for="global-search">بحث سريع في الطلبات</label>
+          <input id="global-search" name="dashGlobalSearch" type="search" class="input !w-56" placeholder="بحث برقم الطلب أو الاسم أو الهاتف" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+          <button type="submit" class="icon-btn" aria-label="بحث"><i class="ri-search-line" aria-hidden="true"></i></button>
+        </form>
+        <span id="demo-badge" class="badge badge-orange hidden"><i class="ri-flask-line" aria-hidden="true"></i> وضع العرض التجريبي</span>
+        <div id="language-control"></div>
+        <a href="#notifications" id="alerts-link" class="icon-btn relative" aria-label="التنبيهات">
+          <i class="ri-notification-3-line" aria-hidden="true"></i>
+          <span id="alerts-count" class="hidden absolute -top-1 -end-1 min-w-5 h-5 px-1 rounded-full bg-orange-500 text-white text-xs font-extrabold grid place-items-center"></span>
+        </a>
+      </div>
+    </header>
+    <main id="main-content" class="dash-content">
+      <div id="section-root" aria-live="polite"></div>
+      <footer class="mt-10 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
+        <span>© 2026 كليك فني — جميع الحقوق محفوظة</span>
+        <span class="flex flex-wrap gap-2">
+          <span class="badge"><i class="ri-wallet-3-line" aria-hidden="true"></i> دفع مرن</span>
+          <span class="badge"><i class="ri-route-line" aria-hidden="true"></i> متابعة مستمرة</span>
+          <span class="badge"><i class="ri-shield-check-line" aria-hidden="true"></i> أمان</span>
+        </span>
+      </footer>
+    </main>
+  </div>
+</div>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin-service.js"></script>
+<script src="assets/js/dashboard.js"></script>
+</body>
+</html>

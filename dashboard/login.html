@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دخول الإدارة | كليك فني Click Fanni</title>
+<meta name="description" content="تسجيل دخول مدير منصة كليك فني">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" data-logo-favicon href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet">
+<script src="assets/js/admin-auth.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="assets/js/tailwind-config.js"></script>
+<link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/dashboard.css">
+<script>(function(){try{var l=localStorage.getItem('clickFanniLanguage')||'ar';document.documentElement.lang=l;document.documentElement.dir=l==='en'?'ltr':'rtl';}catch(e){}})();</script>
+</head>
+<body data-page="admin-login" class="bg-slate-50 text-slate-900 antialiased">
+<main id="main-content" class="min-h-dvh grid lg:grid-cols-2">
+  <section class="hero-wave text-white relative overflow-hidden">
+    <div class="relative z-10 px-6 sm:px-10 py-10 lg:py-16 flex flex-col justify-center min-h-full">
+      <div class="flex items-center gap-4">
+        <img data-logo-image src="data:," class="w-20 h-20 aspect-square rounded-3xl object-cover" alt="شعار كليك فني">
+        <div>
+          <b class="block text-3xl leading-tight">كليك فني</b>
+          <span class="block font-bold text-blue-100">Click Fanni</span>
+        </div>
+      </div>
+      <span class="badge badge-orange mt-8 self-start"><i class="ri-home-5-line" aria-hidden="true"></i> صلح بيتك بضغطة</span>
+      <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mt-5">لوحة إدارة المنصة</h1>
+      <p class="text-blue-100 text-lg leading-relaxed mt-4 max-w-xl">تابع الطلبات والعملاء والفنيين والخدمات والمدفوعات والشكاوى من مكان واحد، بنفس بيانات المنصة.</p>
+      <div class="flex flex-wrap gap-3 mt-7 text-sm">
+        <span class="badge"><i class="ri-wallet-3-line" aria-hidden="true"></i> دفع مرن</span>
+        <span class="badge"><i class="ri-route-line" aria-hidden="true"></i> متابعة مستمرة</span>
+        <span class="badge"><i class="ri-shield-check-line" aria-hidden="true"></i> أمان</span>
+      </div>
+    </div>
+  </section>
+  <section class="px-4 sm:px-8 py-10 flex items-center justify-center">
+    <div class="w-full max-w-xl">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <span id="demo-badge" class="badge badge-orange hidden"><i class="ri-flask-line" aria-hidden="true"></i> وضع العرض التجريبي</span>
+        <span class="flex-1"></span>
+        <div id="language-control"></div>
+      </div>
+      <form id="admin-login-form" class="card p-5 sm:p-8" novalidate>
+        <span class="icon-box"><i class="ri-admin-line" aria-hidden="true"></i></span>
+        <h2 class="text-2xl font-extrabold text-slate-900 mt-4">تسجيل دخول المدير</h2>
+        <p class="muted mt-2">هذه الصفحة خاصة بإدارة المنصة فقط.</p>
+        <div id="login-error" class="hidden mt-5 rounded-2xl border border-red-200 bg-red-50 text-red-700 font-bold px-4 py-3" role="alert"></div>
+        <div class="space-y-5 mt-6">
+          <div>
+            <label class="label" for="email">البريد الإلكتروني</label>
+            <input class="input" id="email" name="email" type="email" placeholder="أدخل بريدك الإلكتروني" required autocomplete="email" aria-label="أدخل بريدك الإلكتروني" dir="ltr">
+          </div>
+          <div>
+            <label class="label" for="password">كلمة المرور</label>
+            <div class="relative">
+              <input class="input pe-12" id="password" name="password" type="password" placeholder="أدخل كلمة المرور" required autocomplete="current-password" aria-label="أدخل كلمة المرور">
+              <button id="toggle-password" type="button" class="icon-btn absolute top-1/2 -translate-y-1/2 end-2 !w-9 !h-9" aria-label="إظهار كلمة المرور" aria-pressed="false">
+                <i class="ri-eye-line" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <button id="login-submit" class="btn btn-primary w-full mt-7 text-lg transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]" type="submit">
+          <i class="ri-login-circle-line text-white" aria-hidden="true"></i> دخول لوحة الإدارة
+        </button>
+        <div id="quick-login-slot"></div>
+      </form>
+      <p class="text-center text-sm text-slate-500 mt-5">© 2026 كليك فني — جميع الحقوق محفوظة</p>
+    </div>
+  </section>
+</main>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/locations.js"></script>
+<script src="assets/js/demo-data.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/logo-data.js"></script>
+<script src="assets/js/dom.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/admin-service.js"></script>
+<script src="assets/js/dashboard.js"></script>
+</body>
+</html>

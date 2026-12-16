@@ -9,7 +9,9 @@
 
   // Keep language, the session, and (only while enabled) the demo DB.
   try {
-    var allowedKeys = [window.APP_CONFIG.LANGUAGE_KEY, window.APP_CONFIG.TOKEN_KEY, window.APP_CONFIG.USER_KEY];
+    var allowedKeys = [window.APP_CONFIG.LANGUAGE_KEY, window.APP_CONFIG.TOKEN_KEY, window.APP_CONFIG.USER_KEY,
+      // Separate admin dashboard session on the same origin; never clear it here.
+      'clickFanniAdminToken', 'clickFanniAdminUser'];
     if (window.APP_CONFIG.DEMO_MODE && window.APP_CONFIG.DEMO_DB_KEY) allowedKeys.push(window.APP_CONFIG.DEMO_DB_KEY);
     Object.keys(window.localStorage).forEach(function (key) {
       if (key.indexOf('clickFanni') === 0 && allowedKeys.indexOf(key) === -1) {

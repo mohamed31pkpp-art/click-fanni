@@ -125,7 +125,7 @@
     return {
       id: id, name: name, category: category, desc: desc, icon: icon,
       basePrice: basePrice, price: basePrice, rating: rating, duration: duration,
-      orders: orders, locationId: locationId, serviceAreaIds: locationIds(), includes: includes
+      orders: orders, locationId: locationId, serviceAreaIds: locationIds(), includes: includes, isActive: true
     };
   }
   function seedOrder(db, data) {
@@ -584,6 +584,22 @@
         }
       });
     });
+    if (!db.settings || typeof db.settings !== 'object') {
+      db.settings = {platformCommissionRate: 0.05, paymentMethods: PAYMENT_METHODS.slice(), updatedAt: nowIso()};
+      changed = true;
+    }
+    if (!(Number(db.settings.platformCommissionRate) >= 0 && Number(db.settings.platformCommissionRate) < 1)) {
+      db.settings.platformCommissionRate = 0.05; changed = true;
+    }
+    (db.services || []).forEach(function (service) {
+      if (service.isActive === undefined) { service.isActive = true; changed = true; }
+    });
+    (db.complaints || []).forEach(function (complaint) {
+      var legacy = {'جديدة': 'new', 'قيد المراجعة': 'under_review', 'تم الرد': 'under_review', 'تم الحل': 'resolved', 'مرفوضة': 'rejected'};
+      if (legacy[complaint.status]) { complaint.status = legacy[complaint.status]; changed = true; }
+      if (!Array.isArray(complaint.replies)) { complaint.replies = []; changed = true; }
+      if (!complaint.updatedAt) { complaint.updatedAt = complaint.createdAt || nowIso(); changed = true; }
+    });
     [['user', db.users], ['order', db.orders], ['offer', db.offers], ['notification', db.notifications],
       ['message', db.messages], ['complaint', db.complaints], ['transaction', db.transactions],
       ['payment', db.payments], ['review', db.reviews], ['contact', db.contacts],
@@ -640,11 +656,12 @@
     (db.transactions || []).forEach(function (item) {
       if (item.type !== 'earning') return;
       var linkedOrder = item.orderId ? db.orders.find(function (order) { return String(order.id) === String(item.orderId); }) : null;
-      var gross = linkedOrder ? Math.round(numberValue(linkedOrder.total)) : Math.round(numberValue(item.amount) / 0.95);
-      var fee = Math.round(gross * 0.05);
+      var rate = commissionRate(db);
+      var gross = linkedOrder ? Math.round(numberValue(linkedOrder.total)) : Math.round(numberValue(item.amount) / (1 - rate || 0.95));
+      var fee = Math.round(gross * rate);
       if (item.amount !== gross - fee || item.platformFee !== fee) changed = true;
       item.orderTotal = gross;
-      item.platformRate = 0.05;
+      item.platformRate = rate;
       item.platformFee = fee;
       item.netEarnings = gross - fee;
       item.amount = gross - fee;
@@ -827,6 +844,8 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     return distanceFor(order.locationId, technician);
   }
   function isNearbyOrder(db, technician, order) {
+    if (technician.accountStatus === 'suspended' || technician.identityStatus === 'pending' ||
+        technician.identityStatus === 'rejected') return false;
     if (order.status !== 'pending' || order.requestType !== 'public' || order.technicianId) return false;
     if ((order.rejectedBy || []).map(String).indexOf(String(technician.id)) !== -1) return false;
     if (order.category !== technician.specialization) return false;
@@ -863,7 +882,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     var service = order ? db.services.find(function (item) { return String(item.id) === String(order.serviceId); }) : null;
     var tech = order && order.technicianId ? findUser(db, order.technicianId) : null;
     var customer = findUser(db, complaint.customerId);
-    view.service = service ? service.title : '';
+    view.service = service ? service.name : '';
     view.technicianId = order ? order.technicianId : null;
     view.technician = tech ? tech.fullName : '';
     view.customer = customer ? customer.fullName : '';
@@ -901,7 +920,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     result.rescheduleHistory = clone(history);
     result.pendingReschedule = clone(history.find(function (item) { return item.status === 'pending'; }) || null);
     var review = (db.reviews || []).find(function (item) { return String(item.orderId) === String(order.id); });
-    var breakdown = earningBreakdown(result.total);
+    var breakdown = earningBreakdown(result.total, db);
     result.platformRate = breakdown.platformRate;
     result.platformFee = breakdown.platformFee;
     result.netEarnings = breakdown.netEarnings;
@@ -976,18 +995,21 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     order.total = numberValue(order.servicePrice) + numberValue(order.extraCost);
     order.updatedAt = nowIso();
   }
-  function commissionRate() {
+  function commissionRate(db) {
+    var fromSettings = db && db.settings ? Number(db.settings.platformCommissionRate) : NaN;
+    if (isFinite(fromSettings) && fromSettings >= 0 && fromSettings < 1) return fromSettings;
     var rate = window.APP_CONFIG && Number(window.APP_CONFIG.PLATFORM_COMMISSION_RATE);
     return rate > 0 && rate < 1 ? rate : 0.05;
   }
-  function earningBreakdown(total) {
+  function earningBreakdown(total, db) {
     var gross = Math.round(numberValue(total));
-    var fee = Math.round(gross * commissionRate());
-    return {orderTotal: gross, platformRate: commissionRate(), platformFee: fee, netEarnings: gross - fee};
+    var rate = commissionRate(db);
+    var fee = Math.round(gross * rate);
+    return {orderTotal: gross, platformRate: rate, platformFee: fee, netEarnings: gross - fee};
   }
   function recordEarning(db, order) {
     if (!order.technicianId || order.status !== 'completed') return;
-    var breakdown = earningBreakdown(order.total);
+    var breakdown = earningBreakdown(order.total, db);
     var amount = breakdown.netEarnings;
     var existing = db.transactions.find(function (item) {
       return item.type === 'earning' && String(item.orderId) === String(order.id);
@@ -1203,6 +1225,15 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (user.role !== 'Customer' && user.role !== 'Technician') {
       fail('حساب الإدارة لا يدخل من هنا. استخدم لوحة الإدارة المنفصلة.', 403);
     }
+    if (user.accountStatus === 'suspended') {
+      fail('حسابك موقوف حاليًا. تواصل مع فريق الدعم لمراجعة الحساب.', 403);
+    }
+    if (user.role === 'Technician' && user.identityStatus === 'pending') {
+      fail('حسابك قيد مراجعة الإدارة. سنعلمك فور اعتماد حسابك.', 403);
+    }
+    if (user.role === 'Technician' && user.identityStatus === 'rejected') {
+      fail('لم يتم اعتماد حسابك. تواصل مع فريق الدعم لمراجعة البيانات.', 403);
+    }
     user.passwordHash = passwordHashFor(data.password || '');
     var result = sessionResult(db, user, 'تم تسجيل الدخول بنجاح');
     saveDb(db);
@@ -1338,7 +1369,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
 
   function createOrder(db, customer, data, files) {
     var service = data.serviceId ? db.services.find(function (item) { return String(item.id) === String(data.serviceId); }) : null;
-    if (data.serviceId && !service) fail('الخدمة المختارة غير متاحة حاليًا.', 404);
+    if (data.serviceId && (!service || service.isActive === false)) fail('الخدمة المختارة غير متاحة حاليًا.', 404);
     var category = data.category || (service && service.category);
     if (CATEGORIES.indexOf(category) === -1) fail('اختر نوع خدمة صحيحًا.', 400);
     var technicianId = data.TechnicianId;
@@ -1348,7 +1379,9 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (requestType === 'public') technicianId = null;
     if (requestType === 'direct' && !technicianId) fail('اختر الفني الذي سيصله الطلب المباشر.', 400);
     var technician = technicianId ? findUser(db, technicianId) : null;
-    if (technicianId && (!technician || technician.role !== 'Technician')) fail('الفني المختار غير متاح حاليًا.', 404);
+    if (technicianId && (!technician || technician.role !== 'Technician' ||
+        technician.accountStatus === 'suspended' || technician.identityStatus === 'pending' ||
+        technician.identityStatus === 'rejected')) fail('الفني المختار غير متاح حاليًا.', 404);
     if (technician && technician.specialization !== category) fail('الفني المختار لا يقدم نوع الخدمة المحدد. اختر فنيًا مناسبًا أو انشر الطلب عامًا.', 400);
     if (!text(data.description)) fail('اكتب وصف العطل أو الخدمة المطلوبة.', 400);
     validateLocationId(data.locationId);
@@ -1794,6 +1827,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       var search = lower(query.get('q') || '');
       var location = query.get('location') || '';
       return db.services.filter(function (service) {
+        if (service.isActive === false) return false;
         var haystack = lower(service.name + ' ' + service.category + ' ' + service.desc);
         return (!category || service.category === category) &&
           (!search || haystack.indexOf(search) !== -1) &&
@@ -1803,7 +1837,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     if (method === 'GET' && segments[0] === 'services' && segments[1]) {
       requireRole(db, 'Customer');
       var service = db.services.find(function (item) { return String(item.id) === segments[1]; });
-      if (!service) fail('الخدمة غير موجودة أو لم تعد متاحة.', 404);
+      if (!service || service.isActive === false) fail('الخدمة غير موجودة أو لم تعد متاحة.', 404);
       return clone(service);
     }
 
@@ -1822,7 +1856,10 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       var techLocation = query.get('location') || '';
       var serviceId = query.get('serviceId') || '';
       var serviceForTech = serviceId ? db.services.find(function (item) { return String(item.id) === serviceId; }) : null;
-      return db.users.filter(function (user) { return user.role === 'Technician'; })
+      return db.users.filter(function (user) {
+          return user.role === 'Technician' && user.accountStatus !== 'suspended' &&
+            user.identityStatus !== 'pending' && user.identityStatus !== 'rejected';
+        })
         .filter(function (user) {
           return (!specialization || user.specialization === specialization) &&
             (!serviceForTech || user.specialization === serviceForTech.category) &&
@@ -1838,7 +1875,10 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
         fail('هذا الإجراء غير متاح لنوع حسابك.', 403);
       }
       var technician = findUser(db, segments[1]);
-      if (!technician || technician.role !== 'Technician') fail('الفني غير موجود أو لم يعد متاحًا.', 404);
+      if (!technician || technician.role !== 'Technician' ||
+          (String(technicianViewer.id) !== segments[1] &&
+            (technician.accountStatus === 'suspended' || technician.identityStatus === 'pending' ||
+             technician.identityStatus === 'rejected'))) fail('الفني غير موجود أو لم يعد متاحًا.', 404);
       var publicTechnician = technicianView(db, technician);
       delete publicTechnician.nationalIdMasked;
       delete publicTechnician.email;
