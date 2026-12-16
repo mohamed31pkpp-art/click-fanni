@@ -170,12 +170,62 @@
     document.querySelectorAll('[data-demo-control]').forEach(function (node) { node.remove(); });
     if (!demoEnabled()) return;
 
-    var indicator = el('div', {
+    var indicator = el('button', {
       className: 'demo-indicator no-print',
-      attrs: {role: 'status', 'aria-label': t('وضع العرض التجريبي')},
+      attrs: {
+        type: 'button',
+        'aria-label': t('وضع العرض التجريبي'), title: t('وضع العرض التجريبي'),
+        'aria-expanded': 'true'
+      },
       dataset: {demoControl: 'indicator'}
-    }, [window.Dom.icon('ri-flask-line', 'text-amber-700'), document.createTextNode(t('وضع العرض التجريبي'))]);
+    }, [
+      window.Dom.icon('ri-flask-line', 'text-amber-700'),
+      el('span', {className: 'demo-indicator__label', text: t('وضع العرض التجريبي')})
+    ]);
     document.body.appendChild(indicator);
+    var compactTimer = null;
+    function setIndicatorCompact(compact) {
+      indicator.classList.toggle('is-compact', compact);
+      indicator.setAttribute('aria-expanded', compact ? 'false' : 'true');
+      if (compact) {
+        try { window.sessionStorage.setItem('clickFanniDemoBadgeSeen', '1'); } catch (error) {}
+      }
+    }
+    function scheduleIndicatorCompact() {
+      window.clearTimeout(compactTimer);
+      compactTimer = window.setTimeout(function () { setIndicatorCompact(true); }, 2600);
+    }
+    indicator.addEventListener('click', function () {
+      var compact = !indicator.classList.contains('is-compact');
+      setIndicatorCompact(compact);
+      if (!compact) scheduleIndicatorCompact();
+    });
+    indicator.addEventListener('mouseenter', function () {
+      window.clearTimeout(compactTimer);
+      setIndicatorCompact(false);
+    });
+    indicator.addEventListener('mouseleave', scheduleIndicatorCompact);
+    indicator.addEventListener('focus', function () {
+      window.clearTimeout(compactTimer);
+      setIndicatorCompact(false);
+    });
+    indicator.addEventListener('blur', scheduleIndicatorCompact);
+    var badgeSeen = false;
+    try { badgeSeen = window.sessionStorage.getItem('clickFanniDemoBadgeSeen') === '1'; } catch (error) {}
+    if (badgeSeen || window.scrollY > 60) setIndicatorCompact(true);
+    else scheduleIndicatorCompact();
+    if (!renderDemoControls.scrollBound) {
+      renderDemoControls.scrollBound = true;
+      window.addEventListener('scroll', function () {
+        var current = document.querySelector('.demo-indicator');
+        if (!current || current.matches(':hover') || document.activeElement === current) return;
+        if (window.scrollY > 60) {
+          current.classList.add('is-compact');
+          current.setAttribute('aria-expanded', 'false');
+          try { window.sessionStorage.setItem('clickFanniDemoBadgeSeen', '1'); } catch (error) {}
+        }
+      }, {passive: true});
+    }
 
     var loginForm = document.getElementById('login-form');
     if (loginForm && window.DemoData.accounts) {

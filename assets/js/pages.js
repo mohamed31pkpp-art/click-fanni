@@ -68,7 +68,7 @@
   }
   function linkButton(href, label, primary) {
     return el('a', {
-      className: 'btn ' + (primary ? 'btn-primary' : 'btn-outline') + ' flex-1 !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      className: 'btn card-action ' + (primary ? 'btn-primary' : 'btn-outline') + ' !py-2 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
       attrs: {href: href}, text: t(label)
     });
   }
@@ -129,12 +129,12 @@
       el('h3', {className: 'font-bold text-lg mt-4 text-slate-900', text: service.name || ''}),
       service.desc ? el('p', {className: 'muted mt-2', text: service.desc}) : null,
       details.length ? el('div', {className: 'flex flex-wrap gap-2 text-sm mt-4 text-slate-600'}, details) : null,
-      el('div', {className: 'flex flex-wrap items-center justify-between gap-6 mt-6'}, [
-        hasValue(price) ? el('div', {}, [
-          el('span', {className: 'hint block', text: t('يبدأ من')}),
-          el('b', {className: 'text-brand-700 text-lg', text: window.UI.money(price)})
+      el('div', {className: 'mt-6'}, [
+        hasValue(price) ? el('div', {className: 'flex items-baseline justify-between gap-4'}, [
+          el('span', {className: 'hint', text: t('يبدأ من')}),
+          el('b', {className: 'text-brand-700 text-lg whitespace-nowrap', text: window.UI.money(price)})
         ]) : el('span', {className: 'hint', text: t('السعر عند تأكيد الطلب')}),
-        el('div', {className: 'flex gap-2'}, [
+        el('div', {className: 'card-actions mt-4'}, [
           linkButton('service-details.html?id=' + encodeURIComponent(service.id || ''), 'التفاصيل', false),
           linkButton('booking.html?serviceId=' + encodeURIComponent(service.id || '') +
             '&category=' + encodeURIComponent(service.category || ''), 'اطلب الآن', true)
@@ -184,7 +184,7 @@
       ]),
       technician.desc ? el('p', {className: 'muted mt-4', text: technician.desc}) : null,
       badges.length ? el('div', {className: 'flex flex-wrap gap-2 mt-4'}, badges) : null,
-      el('div', {className: 'flex gap-2 mt-6'}, [
+      el('div', {className: 'card-actions mt-6'}, [
         linkButton('technician-profile.html?id=' + encodeURIComponent(technician.id || ''), 'الملف الشخصي', false),
         linkButton('booking.html?technicianId=' + encodeURIComponent(technician.id || '') +
           '&category=' + encodeURIComponent(technician.specialization || ''), 'احجز معه', true)
@@ -210,9 +210,11 @@
         order.status ? window.UI.statusBadge(order.status, order.statusAr) : null
       ]),
       order.desc ? el('p', {className: 'muted mt-4', text: order.desc}) : null,
-      el('div', {className: 'flex flex-wrap items-center justify-between gap-6 mt-6'}, [
-        hasValue(total) ? el('b', {className: 'text-brand-700', text: window.UI.money(total)}) : el('span', {className: 'hint', text: t('الإجمالي يظهر بعد تسعير الطلب')}),
-        linkButton(href + '?id=' + encodeURIComponent(order.id || ''), 'عرض التفاصيل', false)
+      el('div', {className: 'mt-6'}, [
+        hasValue(total) ? el('b', {className: 'text-brand-700 block', text: window.UI.money(total)}) : el('span', {className: 'hint block', text: t('الإجمالي يظهر بعد تسعير الطلب')}),
+        el('div', {className: 'card-actions card-actions--single mt-4'}, [
+          linkButton(href + '?id=' + encodeURIComponent(order.id || ''), 'عرض التفاصيل', false)
+        ])
       ])
     ]);
   }
@@ -252,17 +254,17 @@
         el('span', {className: 'hint', text: t('السعر التقديري')}),
         price ? el('b', {className: 'text-brand-700', text: price}) : null
       ]),
-      el('div', {className: 'grid grid-cols-3 gap-2 mt-6'}, [
-        el('a', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
-          attrs: {href: 'technician-order-details.html?id=' + encodeURIComponent(order.id || '')}, text: t('التفاصيل')}),
-        el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      el('div', {className: 'card-actions mt-6'}, [
+        el('button', {className: 'btn card-action btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
           attrs: {type: 'button', disabled: nearbyAvailability ? null : ''},
           dataset: {action: 'order-status', id: order.id, status: 'accepted', statusAr: 'تم قبول الطلب'},
           text: t('قبول الطلب')}),
-        el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+        el('button', {className: 'btn card-action btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
           attrs: {type: 'button'},
           dataset: {action: 'order-status', id: order.id, status: 'rejected', statusAr: 'مرفوض'},
-          text: t('رفض الطلب')})
+          text: t('رفض الطلب')}),
+        el('a', {className: 'btn card-action card-action--wide btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+          attrs: {href: 'technician-order-details.html?id=' + encodeURIComponent(order.id || '')}, text: t('التفاصيل')})
       ])
     ]);
   }
@@ -326,7 +328,7 @@
   }
   function appointmentCard(appointment) {
     return el('article', {
-      className: 'card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-6',
+      className: 'card appointment-card p-5 sm:p-6',
       dataset: {scheduleItem: '', status: appointment.status || '', category: appointment.category || '',
         search: searchText([appointment.service, appointment.customer, appointment.address, locationLabel(appointment)])}
     }, [
@@ -341,9 +343,9 @@
         hasValue(appointment.total) ? el('span', {className: 'badge', text: window.UI.money(appointment.total)}) : null,
         hasValue(appointment.distance) ? el('span', {className: 'badge', text: appointment.distance + ' ' + t('كم')}) : null
       ]),
-      el('div', {className: 'flex flex-wrap items-center gap-2'}, [
-        appointment.status ? window.UI.statusBadge(appointment.status, appointment.statusAr) : null,
-        appointment.status === 'accepted' ? el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      appointment.status ? el('div', {className: 'mt-4'}, [window.UI.statusBadge(appointment.status, appointment.statusAr)]) : null,
+      el('div', {className: 'card-actions mt-4'}, [
+        appointment.status === 'accepted' ? el('button', {className: 'btn card-action card-action--wide btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
           attrs: {type: 'button'}, text: t('أنا في الطريق'),
           dataset: {action: 'order-status', id: appointment.orderId || appointment.id, status: 'on_the_way', statusAr: 'الفني في الطريق'}}) : null,
         appointment.status === 'on_the_way' ? linkButton('task-execution.html?id=' + encodeURIComponent(appointment.orderId || appointment.id), 'تنفيذ المهمة', true) : null,
@@ -570,7 +572,7 @@
   }
   function rescheduleButton(order) {
     if (!canReschedule(order)) return null;
-    return el('button', {className: 'btn btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+    return el('button', {className: 'btn card-action btn-outline transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
       attrs: {type: 'button'}, text: t('إعادة جدولة الموعد'),
       dataset: {rescheduleOpen: String(order.id), currentDate: order.date || '', currentTime: order.time || ''}});
   }
@@ -592,18 +594,18 @@
     ];
     var buttons = [];
     if (mine) {
-      buttons.push(el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      buttons.push(el('button', {className: 'btn card-action btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
         attrs: {type: 'button'}, text: t('إلغاء طلب إعادة الجدولة'),
         dataset: {rescheduleDecision: 'cancel', orderId: order.id, requestId: request.id}}));
     } else {
-      buttons.push(el('button', {className: 'btn btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      buttons.push(el('button', {className: 'btn card-action btn-primary transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
         attrs: {type: 'button'}, text: t('قبول الموعد الجديد'),
         dataset: {rescheduleDecision: 'accept', orderId: order.id, requestId: request.id}}));
-      buttons.push(el('button', {className: 'btn btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
+      buttons.push(el('button', {className: 'btn card-action btn-outline !text-red-600 !border-red-200 transition-all duration-200 ease-out hover:brightness-95 active:scale-[0.98]',
         attrs: {type: 'button'}, text: t('رفض الموعد الجديد'),
         dataset: {rescheduleDecision: 'reject', orderId: order.id, requestId: request.id}}));
     }
-    children.push(el('div', {className: 'flex flex-wrap gap-2 mt-4'}, buttons));
+    children.push(el('div', {className: 'card-actions mt-4'}, buttons));
     return el('section', {className: 'mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5'}, children);
   }
   var rescheduleBound = false;
