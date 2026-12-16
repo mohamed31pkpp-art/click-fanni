@@ -1513,7 +1513,27 @@
   "تم دفع هذا الطلب بالفعل.": "This request has already been paid.",
   "هل تريد قبول هذا الطلب المباشر؟ سيصل إشعار للعميل وسيُضاف الطلب إلى جدول مواعيدك.": "Accept this direct request? The customer will be notified and it will be added to your schedule.",
   "إخفاء الطلب العام": "Hide public request",
-  "سيختفي هذا الطلب العام من قائمتك فقط، ولن يُلغى على العميل وسيبقى متاحًا لبقية الفنيين.": "This public request will only disappear from your list; it will not be cancelled for the customer and remains available to other technicians."
+  "سيختفي هذا الطلب العام من قائمتك فقط، ولن يُلغى على العميل وسيبقى متاحًا لبقية الفنيين.": "This public request will only disappear from your list; it will not be cancelled for the customer and remains available to other technicians.",
+  "الطلب غير موجود أو تم إلغاؤه": "This request does not exist or was cancelled",
+  "ربما كان رقم الطلب غير صحيح، أو أُلغي الطلب، أو لم يعد متاحًا من حسابك الحالي. ارجع إلى قائمة الطلبات واختر طلبًا موجودًا.": "The request number may be incorrect, the request may have been cancelled, or it is no longer available from your current account. Go back to your requests list and choose an existing request.",
+  "العودة إلى طلبات الفني": "Back to technician requests",
+  "العودة إلى طلباتي": "Back to my requests",
+  "حساب أرباحك من هذا الطلب": "Your earnings from this request",
+  "إجمالي قيمة الخدمة": "Total service value",
+  "عمولة المنصة": "Platform commission",
+  "صافي ربحك": "Your net earnings",
+  "صافي ربحك بعد عمولة المنصة": "Your net earnings after platform commission",
+  "أدخل سعر العرض لحساب صافي ربحك بعد عمولة المنصة.": "Enter your offer price to calculate your net earnings after the platform commission.",
+  "تُقرّب المبالغ لأقرب جنيه، وتُخصم العمولة من مستحقاتك فقط دون أي رسوم إضافية على العميل.": "Amounts are rounded to the nearest pound. The commission is deducted from your earnings only, with no extra fees for the customer.",
+  "المنطقة العامة": "General area",
+  "المنطقة العامة فقط قبل القبول": "General area only before acceptance",
+  "يظهر العنوان التفصيلي ورقم هاتف العميل وأزرار الاتصال والواتساب والخريطة بعد قبولك الطلب وإسناده إليك.": "The detailed address, customer phone number, and call, WhatsApp, and map buttons appear after you accept the request and it is assigned to you.",
+  "يظهر العنوان التفصيلي ورقم هاتف العميل وأزرار الاتصال والواتساب والخريطة بعد قبول العميل عرضك وإسناد الطلب إليك.": "The detailed address, customer phone number, and call, WhatsApp, and map buttons appear after the customer accepts your offer and the request is assigned to you.",
+  "بيانات التواصل مع العميل": "Customer contact details",
+  "اتصال بالعميل": "Call customer",
+  "واتساب": "WhatsApp",
+  "الاتجاهات": "Directions",
+  "قرارك على هذا الطلب": "Your decision on this request"
   };
 
   var current = 'ar';

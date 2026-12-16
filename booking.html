@@ -25,7 +25,7 @@
 <div class="step" data-step-dot="3"><span class="dot">3</span>الموعد والدفع</div>
 <div class="step" data-step-dot="4"><span class="dot">4</span>المراجعة</div>
 </div></div>
-<form id="booking-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/service-requests" data-method="POST" data-success="تم إنشاء طلب الصيانة بنجاح" data-redirect-template="tracking.html?id={id}">
+<form id="booking-form" class="card p-5 sm:p-6" data-api-form data-endpoint="/service-requests" data-method="POST" data-success="تم إنشاء طلب الصيانة بنجاح" data-redirect-template="tracking.html?id={id}"><input type="hidden" name="latitude"><input type="hidden" name="longitude">
 <input type="hidden" name="serviceId">
 <section data-booking-step="1"><h2 class="font-bold text-xl text-slate-900 mb-6">1) الخدمة ووصف العطل</h2>
 <div class="grid md:grid-cols-2 gap-6">

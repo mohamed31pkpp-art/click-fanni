@@ -1061,3 +1061,35 @@ body::after{opacity:.34;animation-duration:48s}
   .notification-card .icon-box{width:2.75rem;height:2.75rem}
   .notification-action{padding-inline:.85rem!important}
 }
+
+/* Order details: earnings breakdown, customer privacy/contact, not-found, mobile decision bar */
+.earnings-box{margin-top:1.5rem;border:1px solid #bfdbfe;background:linear-gradient(180deg,#eff6ff,#f8fbff);border-radius:1rem;padding:1.25rem}
+.earnings-box__title{display:flex;align-items:center;gap:.5rem;font-weight:800;color:#0f172a}
+.earnings-box__row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px dashed #dbeafe;color:#334155}
+.earnings-box__row b{white-space:nowrap;color:#0f172a}
+.earnings-box__fee b{color:#dc2626}
+.earnings-box__net{border-bottom:0;font-size:1.05rem;font-weight:800;color:#0f172a}
+.earnings-box__net b{color:#047857;font-size:1.2rem}
+.privacy-box,.contact-box{margin-top:1.5rem;border:1px solid #e2e8f0;background:#f8fafc;border-radius:1rem;padding:1.25rem}
+.contact-box{border-color:#a7f3d0;background:#f0fdf7}
+.order-not-found{max-width:42rem;margin-inline:auto;text-align:center}
+.order-mobile-bar{display:none}
+@media(max-width:767px){
+  .order-mobile-bar{
+    display:grid;grid-template-columns:1fr 1fr;gap:.65rem;
+    position:fixed;z-index:49;
+    inset-inline:.55rem;
+    bottom:calc(5.55rem + env(safe-area-inset-bottom));
+    background:rgb(255 255 255/.97);
+    border:1px solid #dbeafe;border-radius:1.15rem;
+    padding:.65rem;
+    box-shadow:0 16px 38px rgb(15 23 42/.22);
+    backdrop-filter:blur(10px);
+  }
+  .order-mobile-bar .btn{width:100%;min-height:3.1rem;justify-content:center;font-weight:800}
+  body.has-order-mobile-bar{padding-bottom:calc(11.5rem + env(safe-area-inset-bottom))}
+  body.has-order-mobile-bar .demo-indicator{bottom:calc(10.4rem + env(safe-area-inset-bottom))}
+  .order-action-bar--has-mobile-bar .decision-btn{display:none}
+  .order-action-bar--mobile-empty{display:none}
+}
+@media print{.order-mobile-bar{display:none!important}}

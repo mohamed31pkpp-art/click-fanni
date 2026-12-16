@@ -57,6 +57,11 @@
   function boolValue(value) {
     return value === true || value === 'true' || value === 'on' || value === 1 || value === '1';
   }
+  function validCoordinate(value, limit) {
+    if (value === null || value === undefined || value === '') return '';
+    var number = Number(value);
+    return isFinite(number) && number !== 0 && Math.abs(number) <= limit ? number : '';
+  }
   function asArray(value) {
     if (Array.isArray(value)) return value;
     if (value === null || value === undefined || value === '') return [];
@@ -151,6 +156,10 @@
       photoThumb: '',
       locationId: data.locationId,
       address: data.address,
+      latitude: data.latitude !== undefined && data.latitude !== '' ? data.latitude
+        : Math.round((31.0409 + ((Number(data.id) || 0) % 17) * 0.0012) * 100000) / 100000,
+      longitude: data.longitude !== undefined && data.longitude !== '' ? data.longitude
+        : Math.round((31.3785 + ((Number(data.id) || 0) % 13) * 0.0013) * 100000) / 100000,
       date: data.date,
       time: data.time,
       paymentMethod: data.paymentMethod || 'cash',
@@ -576,6 +585,12 @@
       if (order.status === 'completed' && !order.completedAt) {
         order.completedAt = order.updatedAt || order.createdAt || nowIso(); changed = true;
       }
+      if (Number(order.id) >= 1001 && Number(order.id) <= 1099 &&
+          (order.latitude === undefined || order.latitude === '')) {
+        order.latitude = Math.round((31.0409 + (Number(order.id) % 17) * 0.0012) * 100000) / 100000;
+        order.longitude = Math.round((31.3785 + (Number(order.id) % 13) * 0.0013) * 100000) / 100000;
+        changed = true;
+      }
     });
     ['orders', 'savedLocations'].forEach(function (key) {
       (db[key] || []).forEach(function (item) {
@@ -902,9 +917,31 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
     var isCustomerOwner = viewer && viewer.role === 'Customer' && String(order.customerId) === String(viewer.id);
     var isAssignedTechnician = viewer && viewer.role === 'Technician' &&
       String(order.technicianId) === String(viewer.id) && ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1;
-    if (viewer && viewer.role === 'Technician' && !isAssignedTechnician) {
-      result.address = '';
-      result.detailedAddress = '';
+    // Customer privacy: before assignment (direct accept or accepted public
+    // offer) a technician only sees the general area. The detailed address,
+    // phone, precise coordinates, map links and payment account never leave
+    // the API in that state, in lists or in details.
+    var location = window.Locations ? window.Locations.find(order.locationId) : null;
+    result.generalArea = location
+      ? ((location.groupId === 'west-mansoura' || location.groupId === 'east-mansoura' ? 'المنصورة' : 'الدقهلية') +
+        ' - ' + location.nameAr)
+      : '';
+    result.generalAreaEn = location
+      ? ((location.groupId === 'west-mansoura' || location.groupId === 'east-mansoura' ? 'Mansoura' : 'Dakahlia') +
+        ' - ' + location.nameEn)
+      : '';
+    if (viewer && viewer.role === 'Technician') {
+      result.walletPhone = '';
+      if (!isAssignedTechnician) {
+        result.address = '';
+        result.detailedAddress = '';
+        result.latitude = '';
+        result.longitude = '';
+        result.lat = '';
+        result.lng = '';
+        result.mapUrl = '';
+        result.googleMapsUrl = '';
+      }
     }
     result.customerPhone = isAssignedTechnician ? (customer ? customer.phone : '') : '';
     result.technicianPhone = isCustomerOwner && order.technicianId && ['accepted', 'on_the_way', 'completed'].indexOf(order.status) !== -1
@@ -1400,6 +1437,7 @@ var nearby = db.orders.filter(function (order) { return isNearbyOrder(db, user, 
       preferredTimeNote: text(data.preferredTimeNote),
       photoName: files.photo ? files.photo.name : '', photoThumb: files.photo ? (files.photo.thumb || '') : '',
       locationId: data.locationId, address: text(data.address),
+      latitude: validCoordinate(data.latitude, 90), longitude: validCoordinate(data.longitude, 180),
       date: data.date, time: data.time, paymentMethod: paymentMethod, paymentStatus: 'pending', walletPhone: '',
       servicePrice: servicePrice, extraCost: 0, extraDesc: '',
       total: servicePrice,
